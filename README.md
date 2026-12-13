@@ -109,7 +109,7 @@ npm test         # 계산 규칙 테스트
 
 서버가 `frontend/` 화면 파일도 내주므로 http://localhost:3000 하나로 열면 됩니다. 화면만 따로 띄우고 싶으면 `cd frontend && npx serve . -l 5500`으로 열 수 있고, 5500번 포트에서는 백엔드(3000)로 요청합니다.
 
-**데모 데이터:** 서버가 시작할 때 `backend/data/rooms.json`, `meetups.json`이 없거나 비어 있으면 `backend/data/seed.json`의 데모 방(`room.html?id=demo-team`)과 데모 약속(`meetup.html?id=demo-friends`)을 채웁니다. 첫 화면의 "먼저 둘러보기"에서 바로 들어갈 수 있습니다.
+**데모 데이터:** 서버가 시작할 때 `backend/data/seed.json`의 데모 방(`room.html?id=000000000001`)과 데모 약속(`meetup.html?id=demo-friends`) 중 없는 것만 넣습니다. 사용자가 만든 방·약속은 그대로 둡니다. 첫 화면의 "먼저 둘러보기"에서 바로 들어갈 수 있습니다.
 
 ### 데이터 출처와 라이선스
 

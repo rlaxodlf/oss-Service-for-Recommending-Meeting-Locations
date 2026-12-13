@@ -11,7 +11,7 @@ const slotsRouter = require("./routes/slots");
 const constraintsRouter = require("./routes/constraints");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
-const { seedIfEmpty } = require("./services/seed");
+const { seedDemoData } = require("./services/seed");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -52,11 +52,18 @@ app.use((error, req, res, next) => {
     });
 });
 
-// 데모 데이터를 채운 뒤에 요청을 받는다
-seedIfEmpty()
-    .catch((error) => console.error("데모 데이터를 채우지 못했습니다:", error))
-    .finally(() => {
+// 데모 데이터(학생 모드 방, 일반 모드 약속) 초기화 후 서버 실행
+async function startServer() {
+    try {
+        await seedDemoData();
+
         app.listen(PORT, () => {
             console.log(`Server running at http://localhost:${PORT}`);
         });
-    });
+    } catch (error) {
+        console.error("Server initialization failed:", error);
+        process.exit(1);
+    }
+}
+
+startServer();
