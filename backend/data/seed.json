@@ -1,0 +1,116 @@
+{
+  "_note": "데모 데이터. 서버가 시작할 때 rooms.json, meetups.json이 없거나 비어 있으면 이 내용으로 채운다 (services/seed.js). 이름은 모두 가상이다. 데모 참여자의 수정 토큰은 없으므로 아무도 이 사람들을 고칠 수 없다.",
+  "rooms": [
+    {
+      "roomId": "demo-team",
+      "name": "오픈소스SW 팀플 회의 (데모)",
+      "minMinutes": 60,
+      "members": [
+        {
+          "scheduleId": "demo-minsu",
+          "nickname": "민수",
+          "classes": [
+            { "day": "mon", "start": "10:30", "end": "12:00", "building": "새빛관" },
+            { "day": "tue", "start": "13:00", "end": "14:30", "building": "한울관" },
+            { "day": "wed", "start": "10:30", "end": "12:00", "building": "새빛관" },
+            { "day": "thu", "start": "13:00", "end": "14:30", "building": "한울관" }
+          ],
+          "preferred": ["afternoon"],
+          "constraints": [],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "scheduleId": "demo-jiyoung",
+          "nickname": "지영",
+          "classes": [
+            { "day": "mon", "start": "13:00", "end": "15:00", "building": "비마관" },
+            { "day": "wed", "start": "13:00", "end": "15:00", "building": "비마관" },
+            { "day": "fri", "start": "09:00", "end": "12:00", "building": "참빛관" }
+          ],
+          "preferred": ["afternoon"],
+          "constraints": [{ "day": "thu", "after": "16:00" }],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "scheduleId": "demo-hyunwoo",
+          "nickname": "현우",
+          "classes": [
+            { "day": "tue", "start": "10:30", "end": "12:00", "building": "새빛관" },
+            { "day": "thu", "start": "10:30", "end": "12:00", "building": "새빛관" },
+            { "day": "fri", "start": "13:00", "end": "16:00", "building": "화도관" }
+          ],
+          "preferred": ["morning", "afternoon"],
+          "constraints": [{ "day": "sat", "off": true }, { "day": "sun", "off": true }],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "confirmed": null,
+      "plan": null
+    }
+  ],
+  "meetups": [
+    {
+      "meetupId": "demo-friends",
+      "name": "이번 주 동기 모임 (데모)",
+      "minMinutes": 120,
+      "members": [
+        {
+          "memberId": "demo-seoyeon",
+          "nickname": "서연",
+          "stationId": "kwangwoon",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "mon", "start": "09:00", "end": "18:00" },
+            { "day": "tue", "start": "09:00", "end": "18:00" },
+            { "day": "wed", "start": "09:00", "end": "18:00" },
+            { "day": "thu", "start": "09:00", "end": "18:00" },
+            { "day": "fri", "start": "09:00", "end": "18:00" },
+            { "day": "sat", "start": "09:00", "end": "13:00" }
+          ],
+          "preferred": ["afternoon", "evening"],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "memberId": "demo-doyun",
+          "nickname": "도윤",
+          "stationId": "sillim",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "wed", "start": "19:00", "end": "23:00" },
+            { "day": "sat", "start": "18:00", "end": "23:00" },
+            { "day": "sun", "start": "09:00", "end": "15:00" }
+          ],
+          "preferred": ["afternoon"],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "memberId": "demo-harin",
+          "nickname": "하린",
+          "stationId": "jamsil",
+          "hasSchedule": false,
+          "busy": [],
+          "preferred": ["evening"],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "memberId": "demo-junho",
+          "nickname": "준호",
+          "stationId": "hongik",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "tue", "start": "18:00", "end": "22:00" },
+            { "day": "thu", "start": "18:00", "end": "22:00" },
+            { "day": "sun", "start": "17:00", "end": "23:00" }
+          ],
+          "preferred": ["afternoon", "evening"],
+          "editTokenHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "votes": {
+        "demo-seoyeon": "jongno3ga",
+        "demo-doyun": "sinsa",
+        "demo-harin": "sinsa"
+      }
+    }
+  ]
+}

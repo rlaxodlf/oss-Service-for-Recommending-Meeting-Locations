@@ -46,6 +46,25 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .soon { opacity: 0.7; }
+
+    /* 팀원 조건 요약 */
+    .cond-summary { list-style: none; margin: -4px 0 16px; padding: 0; font-size: 13px; color: var(--muted); }
+    .cond-summary li { padding: 2px 0; }
+    .cond-summary b { color: var(--text); font-weight: 600; }
+
+    /* 내 시간 조건 */
+    .cond-input { display: flex; gap: 8px; }
+    .cond-input input { flex: 1; min-width: 0; }
+    .cond-input .btn { flex: none; }
+    .cond-list { list-style: none; margin: 12px 0 0; padding: 0; }
+    .cond-row { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .cond-row:last-child { border-bottom: none; }
+    .cond-row select, .cond-row input { padding: 8px 10px; font-size: 15px; border-radius: 10px; }
+    .cond-row .times { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+    .cond-row .times input { flex: 1; min-width: 0; }
+    .cond-row .icon-btn { width: 38px; height: 38px; }
+    .cond-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+    .cond-applied { margin: -4px 0 10px; }
   </style>
 </head>
 <body>
@@ -89,7 +108,30 @@
         </div>
         <div class="members" id="member-list"></div>
         <p id="member-empty" class="sub" style="margin-bottom:16px">아직 아무도 등록하지 않았어요. 첫 번째로 등록해 보세요!</p>
+        <ul id="cond-summary" class="cond-summary" hidden></ul>
         <a id="join-btn" class="btn btn-primary btn-block" href="#">내 시간표 등록하기</a>
+      </section>
+
+      <!-- 내 시간 조건: 이 브라우저에서 시간표를 등록한 사람에게만 보인다 -->
+      <section class="card" id="cond-card" hidden>
+        <div class="card-head">
+          <div>
+            <h2>안 되는 시간이 있나요?</h2>
+            <p class="sub">문장으로 쓰면 조건으로 바꿔서 추천에 반영해요</p>
+          </div>
+        </div>
+        <form id="cond-form" class="cond-input">
+          <input id="cond-text" type="text" maxlength="200" autocomplete="off"
+                 placeholder="예) 목요일은 4시 이후만 가능해요" aria-label="조건 문장" />
+          <button id="cond-parse" class="btn btn-primary btn-sm" type="submit">분석</button>
+        </form>
+        <p id="cond-status" class="hint"></p>
+        <p id="cond-error" class="error"></p>
+        <ul id="cond-list" class="cond-list"></ul>
+        <div class="cond-actions">
+          <button id="cond-add" class="btn btn-text btn-sm" type="button">+ 직접 추가</button>
+          <button id="cond-save" class="btn btn-primary btn-sm" type="button" disabled>저장하고 다시 계산</button>
+        </div>
       </section>
 
       <!-- 공통 시간 추천 -->
@@ -101,6 +143,7 @@
           </div>
           <button id="refresh-btn" class="icon-btn" type="button" aria-label="새로고침" title="새로고침">↻</button>
         </div>
+        <p id="cond-applied" class="hint cond-applied" hidden></p>
         <div id="slot-loading"><div class="loading"></div><div class="loading"></div></div>
         <div id="best"></div>
         <ol id="slot-list" class="slot-list"></ol>
@@ -191,6 +234,8 @@
         list.appendChild(chip);
       });
       document.getElementById("member-empty").hidden = room.members.length > 0;
+      renderConditionSummary(room);
+      setupMyConditions(mine, saved);
 
       const joinBtn = document.getElementById("join-btn");
       joinBtn.href = "schedule.html?id=" + roomId;
@@ -338,6 +383,240 @@
         }).catch(() => { /* 사용자가 공유를 취소한 경우 */ });
       });
     }
+
+    // ===== 시간 조건 =====
+    // 팀원이 "목요일은 4시 이후만 가능해요"처럼 쓰면 서버가 LLM으로 조건 목록을 만들어 준다.
+    // 사용자가 아래 목록에서 확인·수정하고 저장해야 추천에 반영된다. 분석이 안 되면 직접 고른다.
+    const COND_KINDS = [
+      ["after", "이후만 돼요"],
+      ["before", "전까지만 돼요"],
+      ["between", "사이만 돼요"],
+      ["not", "이 시간은 안 돼요"],
+      ["off", "하루 종일 안 돼요"],
+    ];
+    const condList = document.getElementById("cond-list");
+    const condStatus = document.getElementById("cond-status");
+    const condError = document.getElementById("cond-error");
+    const condSave = document.getElementById("cond-save");
+    let myCond = null;     // { scheduleId, editToken }
+    let condDirty = false; // 저장하지 않은 수정이 있으면 새로고침해도 목록을 덮어쓰지 않는다
+
+    // 다른 팀원 것까지 포함해 누가 어떤 조건을 넣었는지 보여 준다
+    function renderConditionSummary(room) {
+      const list = document.getElementById("cond-summary");
+      list.replaceChildren();
+      let count = 0;
+      room.members.forEach((m) => {
+        if (!Array.isArray(m.constraints) || m.constraints.length === 0) return;
+        count += m.constraints.length;
+        const li = document.createElement("li");
+        const name = document.createElement("b");
+        name.textContent = m.nickname;
+        li.append("🕑 ", name, " · " + m.constraints.map(describeConstraint).join(" · "));
+        list.appendChild(li);
+      });
+      list.hidden = count === 0;
+
+      const applied = document.getElementById("cond-applied");
+      applied.hidden = count === 0;
+      applied.textContent = `팀원 조건 ${count}개를 반영했어요`;
+    }
+
+    function setupMyConditions(mine, saved) {
+      document.getElementById("cond-card").hidden = !mine;
+      if (!mine) return;
+      myCond = { scheduleId: mine.scheduleId, editToken: saved.editToken };
+      if (condDirty) return;
+      renderRows(mine.constraints || []);
+      condStatus.textContent = (mine.constraints || []).length
+        ? "저장된 조건이에요. 고치거나 지울 수 있어요."
+        : "";
+    }
+
+    function markDirty() {
+      condDirty = true;
+      condSave.disabled = false;
+    }
+
+    // 조건 → 목록 한 줄의 종류
+    function kindOf(c) {
+      if (c.off) return "off";
+      if (c.notFrom) return "not";
+      if (c.after && c.before) return "between";
+      return c.after ? "after" : "before";
+    }
+
+    // 종류를 바꿨을 때 채울 기본 시각
+    const DEFAULT_TIMES = {
+      after: ["16:00"], before: ["12:00"], between: ["13:00", "17:00"], not: ["14:00", "16:00"], off: [],
+    };
+
+    function makeRow(c) {
+      const li = document.createElement("li");
+      li.className = "cond-row";
+
+      const day = document.createElement("select");
+      day.className = "c-day";
+      day.setAttribute("aria-label", "요일");
+      DAYS.forEach((label) => day.add(new Option(label + "요일", DAY_CODES[label])));
+      day.value = c.day;
+
+      const kind = document.createElement("select");
+      kind.className = "c-kind";
+      kind.setAttribute("aria-label", "조건 종류");
+      COND_KINDS.forEach(([value, label]) => kind.add(new Option(label, value)));
+      kind.value = kindOf(c);
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "icon-btn";
+      del.textContent = "×";
+      del.setAttribute("aria-label", "이 조건 지우기");
+      del.addEventListener("click", () => { li.remove(); markDirty(); });
+
+      const times = document.createElement("div");
+      times.className = "times";
+      const t1 = document.createElement("input");
+      t1.type = "time";
+      t1.className = "c-t1";
+      t1.setAttribute("aria-label", "시작 시각");
+      const sep = document.createElement("span");
+      sep.textContent = "~";
+      const t2 = document.createElement("input");
+      t2.type = "time";
+      t2.className = "c-t2";
+      t2.setAttribute("aria-label", "끝 시각");
+      times.append(t1, sep, t2);
+
+      const k = kind.value;
+      t1.value = c.after ?? c.notFrom ?? c.before ?? "";
+      t2.value = (k === "between" ? c.before : c.notTo) ?? "";
+
+      // 종류에 맞게 시각 칸을 보인다. 처음에는 빈 칸만 기본 시각으로 채우고,
+      // 종류를 바꾸면 "16:00~16:00"처럼 어긋나지 않게 그 종류의 기본 시각으로 다시 채운다
+      function syncTimes(reset) {
+        const [d1, d2] = DEFAULT_TIMES[kind.value];
+        times.hidden = kind.value === "off";
+        const two = kind.value === "between" || kind.value === "not";
+        sep.hidden = !two;
+        t2.hidden = !two;
+        if (d1 && (reset || !t1.value)) t1.value = d1;
+        if (two && d2 && (reset || !t2.value)) t2.value = d2;
+      }
+      syncTimes(false);
+
+      kind.addEventListener("change", () => { syncTimes(true); markDirty(); });
+      [day, t1, t2].forEach((el) => el.addEventListener("change", markDirty));
+
+      li.append(day, kind, del, times);
+      return li;
+    }
+
+    function renderRows(constraints) {
+      condList.replaceChildren(...constraints.map(makeRow));
+    }
+
+    // 목록 → 서버에 보낼 조건 배열. 틀린 줄이 있으면 { error }
+    function collectRows() {
+      const list = [];
+      const rows = [...condList.querySelectorAll(".cond-row")];
+      for (const [i, row] of rows.entries()) {
+        const day = row.querySelector(".c-day").value;
+        const kind = row.querySelector(".c-kind").value;
+        const t1 = row.querySelector(".c-t1").value;
+        const t2 = row.querySelector(".c-t2").value;
+        const at = `${i + 1}번째 조건`;
+
+        if (kind === "off") { list.push({ day, off: true }); continue; }
+        if (!t1 || ((kind === "between" || kind === "not") && !t2)) {
+          return { error: `${at}의 시각을 채워 주세요.` };
+        }
+        if ((kind === "between" || kind === "not") && t1 >= t2) {
+          return { error: `${at}: 앞 시각이 뒤 시각보다 빨라야 해요.` };
+        }
+        if (kind === "after") list.push({ day, after: t1 });
+        if (kind === "before") list.push({ day, before: t1 });
+        if (kind === "between") list.push({ day, after: t1, before: t2 });
+        if (kind === "not") list.push({ day, notFrom: t1, notTo: t2 });
+      }
+      return { list };
+    }
+
+    // 분석에 실패하면 빈 줄 하나를 열어 직접 고르게 한다
+    function openManual(message) {
+      condError.textContent = message + " 아래에서 직접 골라 주세요.";
+      condStatus.textContent = "";
+      if (!condList.children.length) {
+        condList.appendChild(makeRow({ day: "thu", after: "16:00" }));
+        markDirty();
+      }
+    }
+
+    document.getElementById("cond-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = document.getElementById("cond-text");
+      const button = document.getElementById("cond-parse");
+      const text = input.value.trim();
+      condError.textContent = "";
+      if (!text) {
+        condError.textContent = "조건 문장을 입력해 주세요. 예) 목요일은 4시 이후만 가능해요";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "분석 중…";
+      condStatus.textContent = "문장을 분석하고 있어요. 10초쯤 걸릴 수 있어요.";
+      try {
+        const { ok, data } = await parseConstraints(roomId, text);
+        if (!ok) {
+          openManual(errorText(data, "문장 분석에 실패했어요."));
+          return;
+        }
+        if (data.constraints.length === 0) {
+          condStatus.textContent = "시간 조건을 찾지 못했어요. '목요일은 4시 이후만'처럼 요일과 시각을 넣어 보세요.";
+          return;
+        }
+        data.constraints.forEach((c) => condList.appendChild(makeRow(c)));
+        markDirty();
+        input.value = "";
+        condStatus.textContent = `조건 ${data.constraints.length}개로 바꿨어요. 맞는지 확인하고 저장해 주세요.`
+          + (data.dropped ? ` (알아듣지 못한 ${data.dropped}개는 뺐어요)` : "");
+      } catch (e) {
+        openManual("서버에 연결할 수 없어요.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "분석";
+      }
+    });
+
+    document.getElementById("cond-add").addEventListener("click", () => {
+      condList.appendChild(makeRow({ day: "thu", after: "16:00" }));
+      markDirty();
+    });
+
+    condSave.addEventListener("click", async () => {
+      condError.textContent = "";
+      const { list, error } = collectRows();
+      if (error) {
+        condError.textContent = error;
+        return;
+      }
+      condSave.disabled = true;
+      try {
+        const { ok, data } = await saveConstraints(roomId, myCond.scheduleId, myCond.editToken, list);
+        if (!ok) {
+          condError.textContent = errorText(data, "조건을 저장하지 못했어요.");
+          condSave.disabled = false;
+          return;
+        }
+        condDirty = false;
+        showToast(list.length ? "조건을 저장했어요 ✔ 추천을 다시 계산했어요" : "조건을 모두 지웠어요");
+        await loadRoom();
+      } catch (e) {
+        condError.textContent = "서버에 연결할 수 없어요.";
+        condSave.disabled = false;
+      }
+    });
 
     loadRoom();
   </script>
