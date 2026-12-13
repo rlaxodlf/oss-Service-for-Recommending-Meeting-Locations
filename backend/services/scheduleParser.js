@@ -9,6 +9,20 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_CLASSES = 40;
 const MAX_ROOM_LENGTH = 50;
 
+// 광운대 교시표. 칸에 시각이 없는 캡처(모바일 등)는 교시 번호로 시각을 정한다.
+// 교시를 시각으로 바꾸는 일은 모델이 아니라 이 표로 한다. 모델은 칸이 걸친 교시 번호만 읽는다.
+// 8교시 이후는 시각을 알 수 없어 표에 없다.
+const PERIODS = [
+    ["08:00", "09:15"],
+    ["09:15", "10:30"],
+    ["10:30", "11:45"],
+    ["12:00", "13:15"],
+    ["13:30", "14:45"],
+    ["15:00", "16:15"],
+    ["16:30", "17:45"],
+    ["18:00", "19:15"]
+];
+
 // 강의실을 읽을 수 없을 때 돌려주는 값. 화면에서 사용자가 직접 고친다
 const UNKNOWN_ROOM = "?";
 
@@ -17,17 +31,16 @@ const SYSTEM = `당신은 대학교 시간표 캡처 이미지를 읽는 도구�
 JSON 앞뒤에 다른 글이나 마크다운 코드 블록을 붙이지 않습니다.
 
 형식: {"classes": [{"name": "운영체제", "day": "mon", "start": "10:30", "end": "12:00", "room": "한울관 301"}, ...]}
+교시 번호만 있는 시간표의 칸은 이렇게 씁니다: {"name": "운영체제", "day": "mon", "start": "", "end": "", "firstPeriod": 2, "lastPeriod": 3, "room": "한울관 301"}
 
 규칙:
 1. day는 "mon", "tue", "wed", "thu", "fri", "sat", "sun" 중 하나입니다. (월화수목금토일)
 2. start와 end는 24시간제 "HH:MM"입니다. 칸 안에 시각이 적혀 있으면 그대로 옮깁니다.
-3. 칸에 시각이 없고 왼쪽에 교시 번호(0, 1, 2, …)만 있는 시간표라면 아래 광운대 교시표로 바꿉니다.
-   수업 칸이 걸친 첫 교시의 시작 시각이 start, 마지막 교시의 끝 시각이 end입니다.
-     0교시 08:00~09:15   1교시 09:15~10:30   2교시 10:30~11:45
-     3교시 12:00~13:15   4교시 13:30~14:45   5교시 15:00~16:15   6교시 16:30~17:45
-     7교시 18:00~19:15
-   8교시 이후는 시각을 알 수 없습니다. 시각이 적혀 있지 않은 칸이 8교시 이후에 걸치면 start와 end를 "" (빈 문자열)로 둡니다.
-   칸에 적힌 시각이 이 표와 다르면 칸에 적힌 시각을 우선합니다. 어느 경우에도 시각을 짐작해 만들지 않습니다.
+3. 칸에 시각이 적혀 있으면 그대로 옮깁니다.
+   칸에 시각이 없고 왼쪽에 교시 번호(0, 1, 2, …)만 있는 시간표라면 start와 end를 ""(빈 문자열)로 두고,
+   대신 그 칸이 걸친 첫 교시 번호를 firstPeriod, 마지막 교시 번호를 lastPeriod에 정수로 씁니다.
+   칸의 윗변이 놓인 줄의 번호가 firstPeriod, 아랫변이 놓인 줄의 번호가 lastPeriod입니다. 한 줄짜리 칸이면 두 값이 같습니다.
+   교시를 시각으로 바꾸는 일은 하지 않습니다. 바꾸는 것은 서버가 합니다. 어느 경우에도 시각을 짐작해 만들지 않습니다.
 4. room은 칸에 적힌 강의실(건물과 호수)입니다. 아래 순서로 정합니다.
    (1) 강의실이 또렷하게 보이면 그대로 씁니다.
    (2) 칸이 잘려 있거나 글자가 일부만 보이거나 흐려서 확실하지 않으면, 같은 과목이 다른 요일에 있는지 찾습니다.
@@ -49,6 +62,13 @@ function toMinutes(time) {
     return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 }
 
+// 교시 번호 두 개 → [시작 시각, 끝 시각]. 표에 없는 번호거나 순서가 맞지 않으면 null
+function periodsToTimes(first, last) {
+    if (!Number.isInteger(first) || !Number.isInteger(last)) return null;
+    if (first < 0 || last >= PERIODS.length || first > last) return null;
+    return [PERIODS[first][0], PERIODS[last][1]];
+}
+
 // 비교용 과목명: 공백을 없애 "운영 체제"와 "운영체제"를 같은 과목으로 본다
 function normalizeName(name) {
     return typeof name === "string" ? name.replace(/\s+/g, "") : "";
@@ -65,8 +85,15 @@ function cleanClass(item) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
 
     const day = typeof item.day === "string" ? item.day.trim().toLowerCase().slice(0, 3) : "";
-    const start = padTime(item.start);
-    const end = padTime(item.end);
+    let start = padTime(item.start);
+    let end = padTime(item.end);
+
+    // 칸에 시각이 없으면 모델이 읽은 교시 번호로 시각을 정한다. 칸에 적힌 시각이 있으면 그것이 우선이다
+    if (toMinutes(start) === null || toMinutes(end) === null) {
+        const times = periodsToTimes(item.firstPeriod, item.lastPeriod);
+        if (times) [start, end] = times;
+    }
+
     const startMin = toMinutes(start);
     const endMin = toMinutes(end);
 
@@ -118,7 +145,7 @@ function fillRoomsFromSameCourse(classes) {
 // 이미지 → { classes, dropped }. dropped는 시각이 없거나 틀려 버린 수업 수
 // 같은 요일에 겹치는 수업은 먼저 나온 것만 남긴다. LLM 호출이 실패하면 LlmError를 그대로 던진다
 async function parseScheduleImage(image, ask = askJson) {
-    const answer = await ask(SYSTEM, USER_TEXT, { image });
+    const answer = await ask(SYSTEM, USER_TEXT, { image, temperature: 0 });
     const list = Array.isArray(answer?.classes) ? answer.classes : null;
 
     if (!list) {
