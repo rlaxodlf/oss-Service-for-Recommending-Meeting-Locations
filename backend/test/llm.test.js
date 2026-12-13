@@ -85,3 +85,12 @@ test("키가 없으면 not_configured 오류다", async () => {
         process.env.LLM_API_KEY = key;
     }
 });
+
+test("image를 주면 문장과 이미지를 함께 보낸다", async () => {
+    plan = [{ status: 200, content: '{"ok": true}' }];
+    await llm.askJson("규칙", "문장", { image: "data:image/png;base64,AAAA" });
+    assert.deepEqual(requests[0].messages[1].content, [
+        { type: "text", text: "문장" },
+        { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } }
+    ]);
+});

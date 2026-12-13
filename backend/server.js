@@ -9,6 +9,7 @@ const roomsRouter = require("./routes/rooms");
 const schedulesRouter = require("./routes/schedules");
 const slotsRouter = require("./routes/slots");
 const constraintsRouter = require("./routes/constraints");
+const scheduleImageRouter = require("./routes/scheduleImage");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
 const { seedDemoData } = require("./services/seed");
@@ -16,6 +17,10 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
+
+// 시간표 캡처 분석은 이미지가 담겨 본문이 크므로, 기본 JSON 파서(100KB 제한)보다 먼저 이 경로만 따로 처리한다
+app.use("/schedules", scheduleImageRouter);
+
 app.use(express.json());
 
 // 화면 파일(frontend/)도 이 서버가 내준다. 배포하면 화면과 API가 같은 주소를 쓴다.

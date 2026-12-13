@@ -9,9 +9,9 @@ const API = location.port === "5500" ? "http://localhost:3000" : "";
 // 서버에 해당 API가 구현되면 false로 변경한다.
 const USE_MOCK_SCHEDULES = false;
 
-// true이면 캡처 분석 API(POST /rooms/:id/schedules/parse) 대신 가짜 응답을 사용한다.
+// true이면 캡처 분석 API(POST /schedules/parse) 대신 가짜 응답을 사용한다.
 // 서버에 해당 API가 구현되면 false로 변경한다.
-const USE_MOCK_PARSE = true;
+const USE_MOCK_PARSE = false;
 
 // 업로드 제한. 서버에서도 동일하게 검증해야 한다.
 const MAX_IMAGE_MB = 5;
@@ -153,7 +153,9 @@ function describeConstraint(c) {
 // ===== 시간표 캡처 분석 =====
 // 시간표 캡처 이미지를 서버로 보내 수업 목록을 받는다. 서버가 LLM으로 분석하며 결과를 저장하지는 않는다.
 // 성공 시 data.classes = [{ day, start, end, room }] (화면 형식)
-async function parseSchedule(roomId, file) {
+// 서버의 POST /schedules/parse는 방과 상관없이 이미지만 받으므로 방 번호가 필요 없다.
+// 이미지는 data URL로 바꿔 JSON으로 보낸다. (파일 업로드용 라이브러리 없이 서버가 받을 수 있게 하려는 방식)
+async function parseSchedule(file) {
   if (USE_MOCK_PARSE) {
     await new Promise((resolve) => setTimeout(resolve, 800)); // 분석에 걸리는 시간을 흉내 내는 지연
     return {
@@ -166,13 +168,27 @@ async function parseSchedule(roomId, file) {
       },
     };
   }
-  const form = new FormData();
-  form.append("image", file); // 파일 필드 이름 "image"는 백엔드와 합의가 필요하다
-  const result = await request(`/rooms/${roomId}/schedules/parse`, { method: "POST", body: form });
+  const image = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("이미지를 읽지 못했어요."));
+    reader.readAsDataURL(file);
+  });
+  const result = await request("/schedules/parse", jsonOptions("POST", { image }));
   if (result.ok && Array.isArray(result.data?.classes)) {
     result.data.classes = fromServerSchedule({ classes: result.data.classes }).classes;
   }
   return result;
+}
+
+// 일반 모드용 캡처 분석: 같은 이미지에서 수업 목록을 읽되, 강의실은 쓰지 않고 바쁜 시간 [{ day, start, end }]만 돌려준다.
+async function parseBusy(file) {
+  const result = await parseSchedule(file);
+  if (!result.ok || !Array.isArray(result.data?.classes)) return result;
+  return {
+    ok: true,
+    data: { busy: result.data.classes.map(({ day, start, end }) => ({ day, start, end })) },
+  };
 }
 
 // ===== 수정 토큰 =====

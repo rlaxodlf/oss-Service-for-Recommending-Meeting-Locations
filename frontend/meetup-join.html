@@ -77,6 +77,19 @@
           <span class="switch"><input id="use-schedule" type="checkbox" /><span></span></span>
         </label>
         <div class="schedule-area" id="schedule-area" hidden>
+          <!-- 캡처로 자동 채우기: 파일 선택, 끌어다 놓기, Ctrl+V 붙여넣기 모두 가능 -->
+          <input id="image" type="file" accept="image/png,image/jpeg" hidden />
+          <button id="dropzone" class="dropzone" type="button">
+            <span class="icon">📷</span>
+            <span><b>시간표 캡처로 자동 채우기</b><small>캡처를 고르거나 끌어다 놓기 · Ctrl+V로 붙여넣기 (png/jpg, 5MB)</small></span>
+          </button>
+          <div class="capture" id="capture" hidden>
+            <img id="preview" alt="시간표 미리보기" />
+            <div class="grow">
+              <p class="status" id="parse-status"></p>
+              <button id="parse-btn" class="btn btn-soft btn-sm" type="button">캡처 분석하기</button>
+            </div>
+          </div>
           <div id="busy-grid"></div>
           <p class="hint">바쁜 시간을 <b>누르거나 드래그</b>해서 칠해요. 칠한 칸을 누르면 고칠 수 있어요.</p>
         </div>
@@ -132,6 +145,79 @@
     const useSchedule = document.getElementById("use-schedule");
     useSchedule.addEventListener("change", () => {
       document.getElementById("schedule-area").hidden = !useSchedule.checked;
+    });
+
+    // ===== 캡처로 일정 채우기: 이미지를 서버로 보내고, 받은 바쁜 시간을 격자에 반영한다 =====
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("image");
+    const preview = document.getElementById("preview");
+    const parseBtn = document.getElementById("parse-btn");
+    const parseStatus = document.getElementById("parse-status");
+    let selectedFile = null; // 파일 선택, 끌어다 놓기, 붙여넣기 중 마지막으로 입력된 이미지
+
+    // 캡처 분석 API가 아직 가짜 응답(USE_MOCK_PARSE)이면 업로드를 숨긴다. (학생 모드 시간표 화면과 같은 이유)
+    // 서버에 분석 API가 생기면 api.js의 USE_MOCK_PARSE를 false로 바꾸면 다시 보인다.
+    if (USE_MOCK_PARSE) dropzone.hidden = true;
+
+    function setImage(file) {
+      if (USE_MOCK_PARSE) return;
+      if (!IMAGE_TYPES.includes(file.type)) {
+        showToast("png 또는 jpg 파일만 올릴 수 있어요");
+        return;
+      }
+      if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+        showToast(`파일이 너무 커요. ${MAX_IMAGE_MB}MB 이하로 올려 주세요`);
+        return;
+      }
+      selectedFile = file;
+      preview.src = URL.createObjectURL(file);
+      document.getElementById("capture").hidden = false;
+      parseStatus.textContent = "이미지를 받았어요.";
+      parseBtn.textContent = "캡처 분석하기";
+      // 일정 입력이 꺼져 있어도 이미지를 올리면 켜서, 분석 결과가 바로 보이게 한다
+      useSchedule.checked = true;
+      document.getElementById("schedule-area").hidden = false;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) setImage(e.target.files[0]);
+      fileInput.value = ""; // 같은 파일을 다시 골라도 change가 발생하도록 비운다
+    });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("over"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("over"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("over");
+      if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]);
+    });
+
+    // 클립보드 붙여넣기(Ctrl+V): 이미지가 있으면 받고, 텍스트만 있으면 기본 동작을 그대로 둔다
+    document.addEventListener("paste", (e) => {
+      const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+      if (!item) return;
+      e.preventDefault();
+      setImage(item.getAsFile());
+    });
+
+    parseBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      // 이미 칠해 둔 일정이 있으면 분석 결과로 덮어쓰기 전에 한 번 확인한다
+      if (grid.get().length > 0 && !confirm("지금 칠해 둔 일정이 분석 결과로 바뀌어요. 계속할까요?")) return;
+      parseBtn.disabled = true;
+      parseStatus.textContent = "분석 중이에요… 잠시만 기다려 주세요.";
+      try {
+        const { ok, data } = await parseBusy(selectedFile);
+        if (!ok || !Array.isArray(data.busy)) throw new Error(errorText(data, "분석 실패"));
+        grid.set(data.busy);
+        parseStatus.textContent = `일정 ${data.busy.length}개를 읽었어요. 틀린 칸은 눌러서 고쳐 주세요.`;
+        parseBtn.textContent = "다시 분석하기";
+      } catch (e) {
+        // 분석 실패 시 수동 입력(격자 직접 칠하기)으로 안내한다
+        parseStatus.textContent = (e.message || "캡처를 읽지 못했어요.") + " 아래 격자를 직접 칠해 주세요.";
+      } finally {
+        parseBtn.disabled = false;
+      }
     });
 
     // ===== 출발역 검색 =====
