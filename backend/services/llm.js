@@ -4,7 +4,8 @@
 //   LLM_MODEL=k-exaone_v2.5
 //   LLM_API_KEY=...
 
-const TIMEOUT_MS = 25000;
+// 무료 서비스가 붐비면 20초를 넘기기도 한다. 그보다 오래 걸리면 화면은 직접 입력으로 넘어간다
+const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS) || 40000; // LLM_TIMEOUT_MS는 테스트에서만 쓴다
 const MAX_TRIES = 3;
 
 // 화면이 실패 이유에 맞게 안내할 수 있도록 종류를 붙인 오류
@@ -29,6 +30,9 @@ async function askJson(system, userText) {
         throw new LlmError("not_configured", "LLM 키가 설정되지 않았습니다.");
     }
 
+    // 재시도까지 합쳐 전체가 TIMEOUT_MS를 넘지 않게 한다
+    const deadline = Date.now() + TIMEOUT_MS;
+
     for (let attempt = 1; ; attempt++) {
         let res;
         try {
@@ -47,7 +51,7 @@ async function askJson(system, userText) {
                     response_format: { type: "json_object" },
                     reasoning_effort: "low"
                 }),
-                signal: AbortSignal.timeout(TIMEOUT_MS)
+                signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now()))
             });
         } catch (error) {
             if (error.name === "TimeoutError") {
@@ -57,7 +61,7 @@ async function askJson(system, userText) {
         }
 
         // 무료 서비스는 자주 붐벼 429를 돌려준다. 잠깐 기다렸다가 몇 번 더 시도한다
-        if (res.status === 429 && attempt < MAX_TRIES) {
+        if (res.status === 429 && attempt < MAX_TRIES && deadline - Date.now() > 1500 * attempt + 1000) {
             await wait(1500 * attempt);
             continue;
         }
