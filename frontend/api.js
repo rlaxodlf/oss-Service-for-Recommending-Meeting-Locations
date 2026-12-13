@@ -65,15 +65,50 @@ function errorText(data, fallback = "요청을 처리하지 못했어요.") {
 }
 
 // 공통 요청 함수. 응답 본문이 JSON이 아니어도 실패하지 않도록 처리한다.
-async function request(path, options = {}) {
-  const res = await fetch(API + path, options);
-  let data = null;
-  try {
-    data = await res.json();
-  } catch (e) {
-    data = null;
+// 무료 서버는 한동안 쓰지 않으면 잠들어서 첫 요청이 최대 1분 걸린다.
+// 응답이 늦어지면 멈춘 게 아니라는 것을 화면 위쪽 띠로 알리고, 응답이 오면 걷는다.
+// 캡처 분석은 원래 오래 걸리고 화면에 "분석 중" 문구가 따로 있어서 띠를 띄우지 않는다.
+const SLOW_NOTICE_MS = 3000;
+let slowRequests = 0;
+
+function setSlowNotice(on) {
+  let bar = document.getElementById("slow-notice");
+  if (!on) {
+    if (bar) bar.hidden = true;
+    return;
   }
-  return { ok: res.ok, status: res.status, data };
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "slow-notice";
+    bar.className = "slow-notice";
+    bar.setAttribute("role", "status");
+    bar.textContent = "서버를 깨우는 중이에요. 무료 서버라 한동안 쓰지 않으면 첫 접속에 최대 1분 걸려요. 조금만 기다려 주세요.";
+    document.body.prepend(bar);
+  }
+  bar.hidden = false;
+}
+
+async function request(path, options = {}) {
+  const watch = !path.startsWith("/schedules/parse");
+  let counted = false; // 이 요청이 띠를 띄우는 데 참여했는지
+  const timer = watch ? setTimeout(() => { counted = true; slowRequests += 1; setSlowNotice(true); }, SLOW_NOTICE_MS) : null;
+  try {
+    const res = await fetch(API + path, options);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = null;
+    }
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    if (timer) clearTimeout(timer);
+    // 띠를 띄운 요청이 모두 끝났을 때만 걷는다 (다른 느린 요청이 아직 있으면 유지)
+    if (counted) {
+      slowRequests -= 1;
+      if (slowRequests === 0) setSlowNotice(false);
+    }
+  }
 }
 
 const jsonOptions = (method, body, headers = {}) => ({
@@ -233,6 +268,7 @@ async function parseBusy(file) {
     data: {
       busy: result.data.classes.map(({ day, start, end }) => ({ day, start, end })),
       dropped: result.data.dropped,
+      periodCount: result.data.periodCount,
     },
   };
 }
