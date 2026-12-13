@@ -79,8 +79,8 @@ function isUnknownRoom(room) {
     return !room || !room.replace(/[?？\s]/g, "");
 }
 
-// 모델 답의 수업 하나를 { day, start, end, building, name }으로 만든다. 쓸 수 없으면 null
-// name은 같은 과목의 강의실을 찾는 데만 쓰고 돌려주지 않는다
+// 모델 답의 수업 하나를 { day, start, end, building, name, fromPeriods }로 만든다. 쓸 수 없으면 null
+// name은 같은 과목의 강의실을 찾는 데만 쓰고 돌려주지 않는다. fromPeriods는 시각을 교시 번호로 정했는지다
 function cleanClass(item) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
 
@@ -89,9 +89,13 @@ function cleanClass(item) {
     let end = padTime(item.end);
 
     // 칸에 시각이 없으면 모델이 읽은 교시 번호로 시각을 정한다. 칸에 적힌 시각이 있으면 그것이 우선이다
+    let fromPeriods = false;
     if (toMinutes(start) === null || toMinutes(end) === null) {
         const times = periodsToTimes(item.firstPeriod, item.lastPeriod);
-        if (times) [start, end] = times;
+        if (times) {
+            [start, end] = times;
+            fromPeriods = true;
+        }
     }
 
     const startMin = toMinutes(start);
@@ -105,7 +109,8 @@ function cleanClass(item) {
         start,
         end,
         building: isUnknownRoom(room) ? UNKNOWN_ROOM : room,
-        name: normalizeName(item.name)
+        name: normalizeName(item.name),
+        fromPeriods
     };
 }
 
@@ -142,7 +147,9 @@ function fillRoomsFromSameCourse(classes) {
     }
 }
 
-// 이미지 → { classes, dropped }. dropped는 시각이 없거나 틀려 버린 수업 수
+// 이미지 → { classes, dropped, periodCount }. dropped는 시각이 없거나 틀려 버린 수업 수,
+// periodCount는 칸에 시각이 없어 교시 번호로 시각을 정한 수업 수다.
+// 교시로 읽은 캡처는 아래쪽이 잘려도 모델이 알아채지 못해(시험에서 5번 모두 못 알아챘다), 화면이 "끝까지 찍었는지 확인하세요"라고 안내하는 근거로 쓴다
 // 같은 요일에 겹치는 수업은 먼저 나온 것만 남긴다. LLM 호출이 실패하면 LlmError를 그대로 던진다
 async function parseScheduleImage(image, ask = askJson) {
     const answer = await ask(SYSTEM, USER_TEXT, { image, temperature: 0 });
@@ -168,7 +175,8 @@ async function parseScheduleImage(image, ask = askJson) {
 
     return {
         classes: classes.map(({ day, start, end, building }) => ({ day, start, end, building })),
-        dropped: list.length - classes.length
+        dropped: list.length - classes.length,
+        periodCount: classes.filter(c => c.fromPeriods).length
     };
 }
 

@@ -133,7 +133,27 @@ test("캡처 분석은 temperature 0으로 호출한다", async () => {
 });
 
 test("수업이 하나도 없으면 빈 목록이다", async () => {
-    assert.deepEqual(await parseScheduleImage(PNG, answer([])), { classes: [], dropped: 0 });
+    assert.deepEqual(await parseScheduleImage(PNG, answer([])), { classes: [], dropped: 0, periodCount: 0 });
+});
+
+test("교시 번호로 시각을 정한 수업 수를 periodCount로 알린다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "mon", start: "", end: "", firstPeriod: 3, lastPeriod: 3, room: "A1" },
+        { name: "B", day: "tue", start: "", end: "", firstPeriod: 4, lastPeriod: 5, room: "B1" },
+        { name: "C", day: "wed", start: "10:00", end: "11:00", room: "C1" }
+    ]));
+    assert.equal(result.classes.length, 3);
+    assert.equal(result.periodCount, 2, "칸에 시각이 적힌 수업은 세지 않는다");
+});
+
+test("시각이 모두 적힌 캡처는 periodCount가 0이다", async () => {
+    const result = await parseScheduleImage(PNG, answer([{ name: "C", day: "wed", start: "10:00", end: "11:00", room: "C1" }]));
+    assert.equal(result.periodCount, 0);
+});
+
+test("결과에는 fromPeriods 같은 내부 표시를 넣지 않는다", async () => {
+    const result = await parseScheduleImage(PNG, answer([{ name: "A", day: "mon", start: "", end: "", firstPeriod: 0, lastPeriod: 0, room: "A1" }]));
+    assert.deepEqual(Object.keys(result.classes[0]).sort(), ["building", "day", "end", "start"]);
 });
 
 test("classes 목록이 없는 답은 bad_answer 오류다", async () => {
@@ -215,7 +235,8 @@ test("경로: 이미지를 보내면 수업 목록을 돌려주고, LLM에는 �
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
         classes: [{ day: "mon", start: "10:30", end: "12:00", building: "한울관 301" }],
-        dropped: 0
+        dropped: 0,
+        periodCount: 0
     });
     const userContent = llmRequests[0].messages[1].content;
     assert.equal(userContent[1].type, "image_url");
