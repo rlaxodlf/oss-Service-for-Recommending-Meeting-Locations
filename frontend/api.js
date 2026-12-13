@@ -123,6 +123,12 @@ function getRecommendations(roomId) {
   return request(`/rooms/${roomId}/recommendations`);
 }
 
+// 모두 비는 시간이 없을 때, 한 명만 빠지면 가능한 시간.
+// 응답: { alternatives: [{ scheduleId, nickname, slotCount, slots: [{ day, start, end, duration, score }] }] }
+function getAlternatives(roomId) {
+  return request(`/rooms/${roomId}/alternatives`);
+}
+
 // ===== 시간 조건 =====
 // 조건 하나: { day: "thu", after: "16:00" } | { day, before } | { day, after, before }
 //          | { day, notFrom, notTo } | { day, off: true }

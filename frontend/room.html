@@ -47,6 +47,16 @@
 
     .soon { opacity: 0.7; }
 
+    /* 모두 비는 시간이 없을 때: 한 명만 빠지면 가능한 시간 */
+    .alt { margin-top: 14px; padding: 14px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde68a; }
+    .alt h3 { margin: 0 0 4px; font-size: 15px; }
+    .alt .sub { margin: 0 0 8px; }
+    .alt-person { padding: 10px 0; border-top: 1px solid #fde68a; }
+    .alt-person:first-of-type { border-top: none; }
+    .alt-person b { font-weight: 700; }
+    .alt-times { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; color: var(--muted); }
+    .alt-times li { padding: 2px 0; }
+
     /* 팀원 조건 요약 */
     .cond-summary { list-style: none; margin: -4px 0 16px; padding: 0; font-size: 13px; color: var(--muted); }
     .cond-summary li { padding: 2px 0; }
@@ -149,6 +159,11 @@
         <ol id="slot-list" class="slot-list"></ol>
         <button id="more-btn" class="btn btn-text btn-block" type="button" hidden></button>
         <div id="slot-empty" class="empty" hidden></div>
+        <div id="alt-box" class="alt" hidden>
+          <h3>한 명만 빠지면 가능한 시간</h3>
+          <p class="sub">그 사람이 다른 약속으로 조정해 주면 아래 시간에 모두 모일 수 있어요.</p>
+          <div id="alt-list"></div>
+        </div>
         <p id="slot-error" class="error"></p>
       </section>
 
@@ -282,9 +297,48 @@
         }
         emptyEl.hidden = allSlots.length > 0 && data.memberCount > 0;
         renderSlots();
+        loadAlternatives(allSlots.length === 0 && data.memberCount >= 2);
       } catch (e) {
         document.getElementById("slot-loading").hidden = true;
         slotError.textContent = "서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인해요.";
+      }
+    }
+
+    // ===== 모두 비는 시간이 없을 때: 한 명만 빠지면 가능한 시간 =====
+    async function loadAlternatives(needed) {
+      const box = document.getElementById("alt-box");
+      box.hidden = true;
+      if (!needed) return;
+      try {
+        const { ok, data } = await getAlternatives(roomId);
+        if (!ok || data.alternatives.length === 0) return;
+        const list = document.getElementById("alt-list");
+        list.replaceChildren();
+        data.alternatives.forEach((alt) => {
+          const person = document.createElement("div");
+          person.className = "alt-person";
+          const title = document.createElement("div");
+          const name = document.createElement("b");
+          name.textContent = alt.nickname;
+          title.append(name, document.createTextNode(" 님이 빠지면"));
+          const times = document.createElement("ul");
+          times.className = "alt-times";
+          alt.slots.forEach((slot) => {
+            const li = document.createElement("li");
+            li.textContent = `${DAY_LABELS[slot.day] ?? slot.day} ${slot.start} ~ ${slot.end} (${formatMinutes(slot.duration)})`;
+            times.appendChild(li);
+          });
+          if (alt.slotCount > alt.slots.length) {
+            const more = document.createElement("li");
+            more.textContent = `그 밖에 ${alt.slotCount - alt.slots.length}개 더 있어요`;
+            times.appendChild(more);
+          }
+          person.append(title, times);
+          list.appendChild(person);
+        });
+        box.hidden = false;
+      } catch (e) {
+        // 대안 시간은 부가 정보라, 불러오지 못해도 화면의 나머지는 그대로 둔다
       }
     }
 
