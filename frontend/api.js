@@ -187,7 +187,10 @@ async function parseBusy(file) {
   if (!result.ok || !Array.isArray(result.data?.classes)) return result;
   return {
     ok: true,
-    data: { busy: result.data.classes.map(({ day, start, end }) => ({ day, start, end })) },
+    data: {
+      busy: result.data.classes.map(({ day, start, end }) => ({ day, start, end })),
+      dropped: result.data.dropped,
+    },
   };
 }
 

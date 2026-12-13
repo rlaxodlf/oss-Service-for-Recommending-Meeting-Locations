@@ -210,7 +210,8 @@
         const { ok, data } = await parseBusy(selectedFile);
         if (!ok || !Array.isArray(data.busy)) throw new Error(errorText(data, "분석 실패"));
         grid.set(data.busy);
-        parseStatus.textContent = `일정 ${data.busy.length}개를 읽었어요. 틀린 칸은 눌러서 고쳐 주세요.`;
+        parseStatus.textContent = `일정 ${data.busy.length}개를 읽었어요. 틀린 칸은 눌러서 고쳐 주세요.` +
+          (data.dropped ? ` 시간을 읽지 못한 ${data.dropped}개는 빼 뒀으니 직접 칠해 주세요.` : "");
         parseBtn.textContent = "다시 분석하기";
       } catch (e) {
         // 분석 실패 시 수동 입력(격자 직접 칠하기)으로 안내한다

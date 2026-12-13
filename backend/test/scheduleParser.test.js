@@ -22,7 +22,7 @@ test("올바른 수업은 서버 형식(building)으로 돌려준다", async () 
     assert.equal(result.dropped, 0);
 });
 
-test("강의실이 없으면 빈 문자열로 두고, 틀린 수업은 버린다", async () => {
+test("강의실이 없으면 ?로 두고, 틀린 수업은 버린다", async () => {
     const result = await parseScheduleImage(PNG, answer([
         { day: "tue", start: "13:00", end: "14:30" },
         { day: "funday", start: "10:00", end: "11:00", room: "A" },
@@ -31,7 +31,7 @@ test("강의실이 없으면 빈 문자열로 두고, 틀린 수업은 버린다
         "수업",
         null
     ]));
-    assert.deepEqual(result.classes, [{ day: "tue", start: "13:00", end: "14:30", building: "" }]);
+    assert.deepEqual(result.classes, [{ day: "tue", start: "13:00", end: "14:30", building: "?" }]);
     assert.equal(result.dropped, 5);
 });
 
@@ -43,6 +43,49 @@ test("같은 요일에 겹치는 수업은 먼저 나온 것만 남긴다", asyn
     ]));
     assert.deepEqual(result.classes.map((c) => c.building), ["A", "C"]);
     assert.equal(result.dropped, 1);
+});
+
+test("강의실을 모르는 수업은 같은 과목의 다른 요일 강의실을 쓴다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "어셈블리 프로그램설계", day: "mon", start: "15:00", end: "16:15", room: "새빛104" },
+        { name: "어셈블리프로그램설계", day: "wed", start: "16:30", end: "18:45", room: "?" },
+        { name: "공학설계입문", day: "mon", start: "16:30", end: "17:45", room: "" }
+    ]));
+    assert.deepEqual(result.classes.map((c) => c.building), ["새빛104", "새빛104", "?"]);
+});
+
+test("같은 과목이어도 다른 쪽 강의실도 모르면 ?로 남긴다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "운영체제", day: "mon", start: "10:00", end: "11:00", room: "?" },
+        { name: "운영체제", day: "wed", start: "10:00", end: "11:00", room: "" },
+        { name: "데이터베이스", day: "tue", start: "10:00", end: "11:00", room: "비마205" }
+    ]));
+    assert.deepEqual(result.classes.map((c) => c.building), ["?", "?", "비마205"]);
+});
+
+test("과목명은 강의실을 찾는 데만 쓰고 돌려주지 않는다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "운영체제", day: "mon", start: "10:00", end: "11:00", room: "A101" }
+    ]));
+    assert.deepEqual(Object.keys(result.classes[0]).sort(), ["building", "day", "end", "start"]);
+});
+
+test("시각을 알 수 없어 비워 온 수업은 버리고 dropped로 센다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "mon", start: "10:00", end: "11:00", room: "A1" },
+        { name: "B", day: "wed", start: "", end: "", room: "B1" }
+    ]));
+    assert.equal(result.classes.length, 1);
+    assert.equal(result.dropped, 1);
+});
+
+test("프롬프트에 교시표와 강의실 규칙이 들어 있다", () => {
+    const { SYSTEM } = require("../services/scheduleParser");
+    assert.match(SYSTEM, /0교시 08:00~09:15/);
+    assert.match(SYSTEM, /6교시 16:30~17:45/);
+    assert.match(SYSTEM, /7교시 18:00~19:15/);
+    assert.match(SYSTEM, /같은 과목이 다른 요일에 있는지/);
+    assert.match(SYSTEM, /"\?"로 씁니다/);
 });
 
 test("수업이 하나도 없으면 빈 목록이다", async () => {
