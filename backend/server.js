@@ -10,6 +10,7 @@ const schedulesRouter = require("./routes/schedules");
 const slotsRouter = require("./routes/slots");
 const constraintsRouter = require("./routes/constraints");
 const slotVotesRouter = require("./routes/slotVotes");
+const declinesRouter = require("./routes/declines");
 const scheduleImageRouter = require("./routes/scheduleImage");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
@@ -34,6 +35,7 @@ app.use("/rooms", schedulesRouter);
 app.use("/rooms", slotsRouter);
 app.use("/rooms", constraintsRouter);
 app.use("/rooms", slotVotesRouter);
+app.use("/rooms", declinesRouter);
 
 // 일반 모드(친구 약속) API
 app.use("/meetups", meetupsRouter);

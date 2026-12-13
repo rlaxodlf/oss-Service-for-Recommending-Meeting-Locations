@@ -148,6 +148,24 @@ function deleteSlotVote(roomId, scheduleId, editToken) {
   });
 }
 
+// ===== "이 시간 못 가요" =====
+// 못 가는 시간으로 저장하면 서버가 그 시간을 바쁜 시간으로 빼고 추천을 다시 계산한다.
+// 응답: { declines: [{ declineId, scheduleId, nickname, day, start, end }] }
+function getDeclines(roomId) {
+  return request(`/rooms/${roomId}/declines`);
+}
+
+function postDecline(roomId, scheduleId, editToken, slotId) {
+  return request(`/rooms/${roomId}/declines/${scheduleId}`, jsonOptions("POST", { slotId }, { "X-Edit-Token": editToken }));
+}
+
+function deleteDecline(roomId, scheduleId, editToken, declineId) {
+  return request(`/rooms/${roomId}/declines/${scheduleId}/${declineId}`, {
+    method: "DELETE",
+    headers: { "X-Edit-Token": editToken },
+  });
+}
+
 // ===== 시간 조건 =====
 // 조건 하나: { day: "thu", after: "16:00" } | { day, before } | { day, after, before }
 //          | { day, notFrom, notTo } | { day, off: true }

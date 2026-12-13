@@ -88,9 +88,9 @@ function calculateSlots(room) {
     ];
 
     for (const member of members) {
-      // 수업과, 팀원이 정한 시간 조건(예: 목요일은 16시 이후만)을 함께 바쁜 시간으로 뺀다
+      // 수업과, 팀원이 정한 시간 조건(예: 목요일은 16시 이후만), "이 시간 못 가요"로 표시한 시간을 함께 바쁜 시간으로 뺀다
       const memberFree = getFreeTimes(
-        [...(member.classes || []), ...constraintsToBusy(member.constraints)],
+        [...(member.classes || []), ...constraintsToBusy(member.constraints), ...(member.declines || [])],
         day
       );
 

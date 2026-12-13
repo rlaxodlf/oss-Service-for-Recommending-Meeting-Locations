@@ -56,6 +56,11 @@
     .vote-status { margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: #f3f4f6; font-size: 14px; }
     .vote-status.confirmed { background: #ecfdf5; border: 1px solid #6ee7b7; }
     .vote-status b { font-weight: 800; }
+    .decline-list { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--muted); }
+    .decline-list li { padding: 3px 0; }
+    .decline-list b { color: var(--text); font-weight: 600; }
+    .btn-xs { padding: 4px 8px; font-size: 12px; }
+    .vote-status .btn { margin-top: 8px; }
     .vote-status .warn { display: block; margin-top: 4px; font-size: 13px; color: #b45309; }
 
     /* 모두 비는 시간이 없을 때: 한 명만 빠지면 가능한 시간 */
@@ -167,6 +172,7 @@
         <p id="cond-applied" class="hint cond-applied" hidden></p>
         <div id="slot-loading"><div class="loading"></div><div class="loading"></div></div>
         <div id="vote-status" class="vote-status" hidden></div>
+        <ul id="decline-list" class="decline-list" hidden></ul>
         <div id="best"></div>
         <ol id="slot-list" class="slot-list"></ol>
         <button id="more-btn" class="btn btn-text btn-block" type="button" hidden></button>
@@ -200,6 +206,7 @@
     let showAll = false;
     let myVoter = null; // 이 브라우저에서 시간표를 등록한 사람 { scheduleId, editToken }. 투표할 수 있다
     // 투표 집계 (서버 응답 형태). 불러오기 전에는 빈 집계로 둔다
+    let declineList = []; // "이 시간 못 가요"로 표시된 시간들 [{ declineId, scheduleId, nickname, day, start, end }]
     let voteState = { memberCount: 0, votedCount: 0, staleCount: 0, tally: [], confirmedSlotId: null, confirmedSlot: null, votes: {} };
 
     // 다른 화면에서 넘어오며 남긴 알림을 보여 주고, 새로고침해도 다시 뜨지 않게 주소에서 지운다
@@ -297,8 +304,13 @@
       slotError.textContent = "";
 
       try {
-        const [{ ok, data }, votes] = await Promise.all([getRecommendations(roomId), getSlotVotes(roomId).catch(() => null)]);
+        const [{ ok, data }, votes, declines] = await Promise.all([
+          getRecommendations(roomId),
+          getSlotVotes(roomId).catch(() => null),
+          getDeclines(roomId).catch(() => null),
+        ]);
         if (votes && votes.ok) voteState = votes.data;
+        if (declines && declines.ok) declineList = declines.data.declines;
         document.getElementById("slot-loading").hidden = true;
         if (!ok) {
           slotError.textContent = errorText(data, "추천 결과를 불러오지 못했어요.");
@@ -386,8 +398,75 @@
         btn.textContent = mineHere ? "투표 취소" : "이 시간에 투표";
         btn.addEventListener("click", () => castVote(slot.slotId, mineHere, btn));
         wrap.appendChild(btn);
+
+        const no = document.createElement("button");
+        no.type = "button";
+        no.className = "btn btn-text btn-xs";
+        no.textContent = "이 시간 못 가요";
+        no.addEventListener("click", () => declineSlot(slot, no));
+        wrap.appendChild(no);
       }
       return wrap;
+    }
+
+    // "이 시간 못 가요": 그 시간대를 내가 못 가는 시간으로 저장하면 서버가 추천을 다시 계산한다
+    async function declineSlot(slot, btn) {
+      const when = `${DAY_FULL[slot.day] ?? slot.day} ${slot.start} ~ ${slot.end}`;
+      if (!confirm(`${when}에는 못 간다고 표시할까요?\n이 시간이 추천에서 빠지고 다른 시간으로 다시 계산돼요.`)) return;
+      btn.disabled = true;
+      try {
+        const { ok, data } = await postDecline(roomId, myVoter.scheduleId, myVoter.editToken, slot.slotId);
+        if (!ok) {
+          showToast(errorText(data, "저장하지 못했어요."));
+          btn.disabled = false;
+          loadRecommendations();
+          return;
+        }
+        showToast("못 가는 시간으로 표시하고 다시 계산했어요");
+        loadRecommendations();
+      } catch (e) {
+        showToast("서버에 연결할 수 없어요.");
+        btn.disabled = false;
+      }
+    }
+
+    async function cancelDecline(d, btn) {
+      btn.disabled = true;
+      try {
+        const { ok, data } = await deleteDecline(roomId, myVoter.scheduleId, myVoter.editToken, d.declineId);
+        if (!ok) {
+          showToast(errorText(data, "취소하지 못했어요."));
+          btn.disabled = false;
+          return;
+        }
+        showToast("못 가는 시간 표시를 취소했어요");
+        loadRecommendations();
+      } catch (e) {
+        showToast("서버에 연결할 수 없어요.");
+        btn.disabled = false;
+      }
+    }
+
+    // 못 가는 시간이 있는 사람을 목록 위에 알려 준다. 내 것은 취소할 수 있다
+    function renderDeclines() {
+      const list = document.getElementById("decline-list");
+      list.replaceChildren();
+      list.hidden = declineList.length === 0;
+      declineList.forEach((d) => {
+        const li = document.createElement("li");
+        const name = document.createElement("b");
+        name.textContent = d.nickname;
+        li.append("🚫 ", name, ` 님은 ${DAY_FULL[d.day] ?? d.day} ${d.start} ~ ${d.end}에 못 가요 `);
+        if (myVoter && d.scheduleId === myVoter.scheduleId) {
+          const cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.className = "btn btn-text btn-xs";
+          cancel.textContent = "취소";
+          cancel.addEventListener("click", () => cancelDecline(d, cancel));
+          li.appendChild(cancel);
+        }
+        list.appendChild(li);
+      });
     }
 
     async function castVote(slotId, cancel, btn) {
@@ -429,6 +508,14 @@
         const b = document.createElement("b");
         b.textContent = `✅ 확정: ${DAY_FULL[confirmedSlot.day] ?? confirmedSlot.day} ${confirmedSlot.start} ~ ${confirmedSlot.end}`;
         box.append(b, document.createTextNode(` · ${memberCount}명 중 ${top ? top.count : 0}명이 동의했어요`));
+        if (myVoter) {
+          const no = document.createElement("button");
+          no.type = "button";
+          no.className = "btn btn-outline btn-sm";
+          no.textContent = "확정된 시간에 못 가게 됐어요";
+          no.addEventListener("click", () => declineSlot(confirmedSlot, no));
+          box.append(document.createElement("br"), no);
+        }
       } else {
         box.textContent = votedCount === 0
           ? "마음에 드는 시간에 투표해 보세요. 참여자의 절반을 넘게 모이면 그 시간으로 확정돼요."
@@ -452,6 +539,7 @@
 
     function renderSlots() {
       renderVoteStatus();
+      renderDeclines();
       const bestEl = document.getElementById("best");
       const listEl = document.getElementById("slot-list");
       const moreBtn = document.getElementById("more-btn");
