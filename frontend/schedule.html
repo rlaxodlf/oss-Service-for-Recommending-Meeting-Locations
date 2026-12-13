@@ -310,7 +310,13 @@
     let selectedFile = null;
     const preview = document.getElementById("preview");
 
+    // 캡처 분석 API가 아직 가짜 응답(USE_MOCK_PARSE)이면 업로드를 숨긴다.
+    // 배포 주소에서 평가자가 캡처를 올렸는데 남의 수업이 채워지면 앱을 믿을 수 없게 되기 때문이다.
+    // 서버에 분석 API가 생기면 api.js의 USE_MOCK_PARSE를 false로 바꾸면 다시 보인다.
+    if (USE_MOCK_PARSE) dropzone.hidden = true;
+
     function setImage(file) {
+      if (USE_MOCK_PARSE) return;
       if (!IMAGE_TYPES.includes(file.type)) {
         showToast("png 또는 jpg 파일만 올릴 수 있어요");
         return;
