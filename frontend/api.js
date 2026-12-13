@@ -123,6 +123,33 @@ function getRecommendations(roomId) {
   return request(`/rooms/${roomId}/recommendations`);
 }
 
+// ===== 시간 조건 =====
+// 조건 하나: { day: "thu", after: "16:00" } | { day, before } | { day, after, before }
+//          | { day, notFrom, notTo } | { day, off: true }
+// 문장을 조건으로 바꾼다. 서버가 LLM으로 분석하고 저장하지는 않는다.
+// 실패하면 data.fallback === "manual" 이고, 화면은 직접 고르는 입력으로 안내한다.
+function parseConstraints(roomId, text) {
+  return request(`/rooms/${roomId}/constraints/parse`, jsonOptions("POST", { text }));
+}
+
+// 확인한 조건을 내 시간표에 저장한다. 빈 배열이면 조건을 모두 지운다.
+function saveConstraints(roomId, scheduleId, editToken, constraints) {
+  return request(
+    `/rooms/${roomId}/schedules/${scheduleId}/constraints`,
+    jsonOptions("PUT", { constraints }, { "X-Edit-Token": editToken })
+  );
+}
+
+// 조건 한 개를 사람이 읽는 문장으로 ("목 16:00 이후만")
+function describeConstraint(c) {
+  const day = DAY_LABELS[c.day] ?? c.day;
+  if (c.off) return `${day} 하루 종일 안 돼요`;
+  if (c.notFrom) return `${day} ${c.notFrom}~${c.notTo} 안 돼요`;
+  if (c.after && c.before) return `${day} ${c.after}~${c.before} 사이만`;
+  if (c.after) return `${day} ${c.after} 이후만`;
+  return `${day} ${c.before} 전까지만`;
+}
+
 // ===== 시간표 캡처 분석 =====
 // 시간표 캡처 이미지를 서버로 보내 수업 목록을 받는다. 서버가 LLM으로 분석하며 결과를 저장하지는 않는다.
 // 성공 시 data.classes = [{ day, start, end, room }] (화면 형식)
