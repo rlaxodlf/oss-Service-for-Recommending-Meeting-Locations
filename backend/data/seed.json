@@ -1,87 +1,105 @@
-
-[
-  {
-    "roomId": "000000000001",
-    "name": "OSS 학생 모드 데모",
-    "minMinutes": 60,
-    "members": [
-      {
-        "scheduleId": "00000000-0000-4000-8000-000000000001",
-        "nickname": "민수",
-        "classes": [
-          {
-            "day": "mon",
-            "start": "10:00",
-            "end": "12:00",
-            "building": "saebit"
-          },
-          {
-            "day": "mon",
-            "start": "15:00",
-            "end": "16:00",
-            "building": "bima"
-          },
-          {
-            "day": "wed",
-            "start": "09:00",
-            "end": "12:00",
-            "building": "saebit"
-          }
-        ],
-        "preferred": ["afternoon"]
-      },
-      {
-        "scheduleId": "00000000-0000-4000-8000-000000000002",
-        "nickname": "지훈",
-        "classes": [
-          {
-            "day": "mon",
-            "start": "09:00",
-            "end": "11:00",
-            "building": "bima"
-          },
-          {
-            "day": "mon",
-            "start": "14:00",
-            "end": "15:00",
-            "building": "saebit"
-          },
-          {
-            "day": "wed",
-            "start": "13:00",
-            "end": "15:00",
-            "building": "bima"
-          }
-        ],
-        "preferred": ["afternoon"]
-      },
-      {
-        "scheduleId": "00000000-0000-4000-8000-000000000003",
-        "nickname": "서연",
-        "classes": [
-          {
-            "day": "mon",
-            "start": "11:00",
-            "end": "12:00",
-            "building": "saebit"
-          },
-          {
-            "day": "mon",
-            "start": "16:00",
-            "end": "17:00",
-            "building": "bima"
-          },
-          {
-            "day": "wed",
-            "start": "10:00",
-            "end": "12:00",
-            "building": "saebit"
-          }
-        ],
-        "preferred": ["afternoon"]
+{
+  "_note": "데모 데이터. 서버가 시작할 때 같은 id의 방·약속이 없으면 넣는다 (학생 모드: services/storage.js의 initializeDemoData, 일반 모드: services/seed.js). 이름은 모두 가상이다. 데모 참여자의 수정 토큰은 무작위 해시만 만들어 두므로 아무도 이 사람들을 고칠 수 없다.",
+  "rooms": [
+    {
+      "roomId": "000000000001",
+      "name": "OSS 학생 모드 데모",
+      "minMinutes": 60,
+      "members": [
+        {
+          "scheduleId": "00000000-0000-4000-8000-000000000001",
+          "nickname": "민수",
+          "classes": [
+            { "day": "mon", "start": "10:00", "end": "12:00", "building": "saebit" },
+            { "day": "mon", "start": "15:00", "end": "16:00", "building": "bima" },
+            { "day": "wed", "start": "09:00", "end": "12:00", "building": "saebit" }
+          ],
+          "preferred": ["afternoon"]
+        },
+        {
+          "scheduleId": "00000000-0000-4000-8000-000000000002",
+          "nickname": "지훈",
+          "classes": [
+            { "day": "mon", "start": "09:00", "end": "11:00", "building": "bima" },
+            { "day": "mon", "start": "14:00", "end": "15:00", "building": "saebit" },
+            { "day": "wed", "start": "13:00", "end": "15:00", "building": "bima" }
+          ],
+          "preferred": ["afternoon"]
+        },
+        {
+          "scheduleId": "00000000-0000-4000-8000-000000000003",
+          "nickname": "서연",
+          "classes": [
+            { "day": "mon", "start": "11:00", "end": "12:00", "building": "saebit" },
+            { "day": "mon", "start": "16:00", "end": "17:00", "building": "bima" },
+            { "day": "wed", "start": "10:00", "end": "12:00", "building": "saebit" }
+          ],
+          "preferred": ["afternoon"]
+        }
+      ],
+      "confirmed": null,
+      "plan": null
+    }
+  ],
+  "meetups": [
+    {
+      "meetupId": "demo-friends",
+      "name": "이번 주 동기 모임 (데모)",
+      "minMinutes": 120,
+      "members": [
+        {
+          "memberId": "demo-seoyeon",
+          "nickname": "서연",
+          "stationId": "kwangwoon",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "mon", "start": "09:00", "end": "18:00" },
+            { "day": "tue", "start": "09:00", "end": "18:00" },
+            { "day": "wed", "start": "09:00", "end": "18:00" },
+            { "day": "thu", "start": "09:00", "end": "18:00" },
+            { "day": "fri", "start": "09:00", "end": "18:00" },
+            { "day": "sat", "start": "09:00", "end": "13:00" }
+          ],
+          "preferred": ["afternoon", "evening"]
+        },
+        {
+          "memberId": "demo-doyun",
+          "nickname": "도윤",
+          "stationId": "sillim",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "wed", "start": "19:00", "end": "23:00" },
+            { "day": "sat", "start": "18:00", "end": "23:00" },
+            { "day": "sun", "start": "09:00", "end": "15:00" }
+          ],
+          "preferred": ["afternoon"]
+        },
+        {
+          "memberId": "demo-harin",
+          "nickname": "하린",
+          "stationId": "jamsil",
+          "hasSchedule": false,
+          "busy": [],
+          "preferred": ["evening"]
+        },
+        {
+          "memberId": "demo-junho",
+          "nickname": "준호",
+          "stationId": "hongik",
+          "hasSchedule": true,
+          "busy": [
+            { "day": "tue", "start": "18:00", "end": "22:00" },
+            { "day": "thu", "start": "18:00", "end": "22:00" },
+            { "day": "sun", "start": "17:00", "end": "23:00" }
+          ],
+          "preferred": ["afternoon", "evening"]
+        }
+      ],
+      "votes": {
+        "demo-seoyeon": "jongno3ga",
+        "demo-doyun": "sinsa",
+        "demo-harin": "sinsa"
       }
-    ],
-    "confirmed": null,
-    "plan": null
-  }
-]
+    }
+  ]
+}

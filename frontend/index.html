@@ -48,6 +48,7 @@
     .mine-card .btn { flex: none; }
     .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 18px 0 12px; }
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .demo-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   </style>
 </head>
 <body>
@@ -75,6 +76,13 @@
           <span><b>일반</b><small>친구 약속 · 모두에게 가운데인 핫플 역 찾기</small></span>
           <span class="arrow">›</span>
         </button>
+      </div>
+
+      <!-- 처음 온 사람이 빈 방 대신 데모 데이터(backend/data/seed.json)가 채워진 방부터 볼 수 있게 한다 -->
+      <div class="divider">먼저 둘러보기</div>
+      <div class="demo-links">
+        <a class="btn btn-soft btn-sm" href="room.html?id=000000000001">🎓 팀플 회의 데모</a>
+        <a class="btn btn-soft btn-sm" href="meetup.html?id=demo-friends">🙋 친구 약속 데모</a>
       </div>
     </section>
 

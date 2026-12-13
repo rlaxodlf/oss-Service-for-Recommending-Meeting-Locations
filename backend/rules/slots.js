@@ -1,3 +1,4 @@
+const { constraintsToBusy } = require("./constraints");
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -87,8 +88,9 @@ function calculateSlots(room) {
     ];
 
     for (const member of members) {
+      // 수업과, 팀원이 정한 시간 조건(예: 목요일은 16시 이후만)을 함께 바쁜 시간으로 뺀다
       const memberFree = getFreeTimes(
-        member.classes || [],
+        [...(member.classes || []), ...constraintsToBusy(member.constraints)],
         day
       );
 

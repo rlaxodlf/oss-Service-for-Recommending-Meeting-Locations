@@ -34,8 +34,9 @@ async function writeRooms(rooms) {
 async function initializeDemoData() {
     const rooms = await readRooms();
 
+    // seed.json은 { rooms: [학생 모드 방], meetups: [일반 모드 약속] } 형식이다 (일반 모드는 services/seed.js)
     const text = await fs.readFile(SEED_PATH, "utf8");
-    const seedRooms = JSON.parse(text);
+    const seedRooms = JSON.parse(text).rooms ?? [];
 
     let changed = false;
 
