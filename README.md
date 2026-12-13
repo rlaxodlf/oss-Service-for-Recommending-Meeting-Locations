@@ -71,6 +71,7 @@ Express 서버가 방·시간표·약속·투표를 JSON 파일에 저장하고,
 | 공통 시간 순위 | `GET /rooms/:id/recommendations` | 구현됨 |
 | 조건 문장 분석 (LLM, 저장하지 않음) | `POST /rooms/:id/constraints/parse` | 구현됨 |
 | 조건 저장 | `PUT /rooms/:id/schedules/:scheduleId/constraints` (수정 토큰) | 구현됨 |
+| 시간표 캡처 분석 (LLM, 저장하지 않음. 일반 모드와 공용) | `POST /schedules/parse` `{ image: "data:image/png;base64,..." }` | 구현됨 |
 | 장소 목록·추천 | `GET /places`, `GET /rooms/:id/slots/:slotId/places` | 예정 |
 
 **일반 모드**
@@ -89,9 +90,10 @@ Express 서버가 방·시간표·약속·투표를 JSON 파일에 저장하고,
 **조건 문장을 계산 조건으로 바꾸기 (구현됨).** 팀원이 방 화면의 "안 되는 시간이 있나요?"에 "목요일은 4시 이후만 가능해요"처럼 쓰면 서버가 LLM을 한 번 호출해 `{ day: "thu", after: "16:00" }` 같은 조건으로 바꾸고, 사용자가 목록에서 확인·수정해 저장한 뒤에야 그 조건으로 공통 시간을 다시 계산합니다. 서버는 응답 형식과 값을 검증해 맞는 조건만 돌려주고, LLM 응답만으로 결과를 확정하지 않습니다. 호출 실패·429·시간 초과·키 미설정 시에는 화면이 이유를 알려 주고 요일·시각을 직접 고르는 줄을 열어, 같은 조건을 손으로 넣을 수 있습니다.
 
 - 코드: `services/llm.js`(호출, 429 재시도, 전체 40초 제한), `services/constraintParser.js`(규칙 프롬프트, 답 검증), `routes/constraints.js`
-- 환경 변수: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (EXAONE. 형식은 `backend/.env.example`)
+- 환경 변수: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (Google Gemini의 OpenAI 호환 주소를 쓴다. 형식은 `backend/.env.example`)
 
-**시간표 캡처 분석 (선택).** 캡처에서 수업 목록을 뽑아 사용자가 확인·수정한 뒤 저장합니다. 입력 편의 기능이며, 실패하면 시간표를 직접 칠합니다.
+**시간표 캡처 분석 (선택, 구현됨).** 학생 모드 시간표 화면과 일반 모드 일정 화면에서 캡처를 올리거나 붙여 넣으면(Ctrl+V) 서버가 LLM을 한 번 호출해 이미지에서 수업 목록을 뽑습니다. 서버는 요일·시각·겹침을 검사해 맞는 수업만 돌려주고, 사용자가 격자에서 확인·수정한 뒤 저장해야 확정됩니다. 일반 모드는 강의실을 쓰지 않고 바쁜 시간만 채웁니다. 입력 편의 기능이며, 실패·429·시간 초과·키 미설정이면 화면이 이유를 알려 주고 직접 칠하게 합니다. 이미지는 분석하는 동안만 메모리에 있고 저장하지 않습니다. (`POST /schedules/parse`, 코드: `services/scheduleParser.js`, `routes/scheduleImage.js`)
+- 이미지를 읽으려면 `LLM_MODEL`이 이미지 입력을 지원하는 모델이어야 합니다. 텍스트 전용 모델이면 분석이 실패하고 직접 입력으로 대체됩니다. (처음 쓰려던 EXAONE은 이미지 요청을 거부해 Gemini로 바꿨습니다.)
 
 ### 프론트엔드
 

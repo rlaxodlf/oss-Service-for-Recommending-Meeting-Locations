@@ -434,3 +434,19 @@ select:focus {
     font-size: 22px;
   }
 }
+
+/* ===== 캡처로 자동 채우기 (학생 모드 시간표 화면, 일반 모드 일정 입력에서 함께 쓴다) ===== */
+.dropzone {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 14px; margin-bottom: 14px;
+  border: 1.5px dashed #c7d2fe; border-radius: 12px; background: #fafaff;
+  font: inherit; text-align: left; cursor: pointer; color: var(--text);
+}
+.dropzone:hover, .dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
+.dropzone .icon { font-size: 24px; }
+.dropzone b { display: block; font-size: 15px; }
+.dropzone small { color: var(--muted); font-size: 13px; }
+.capture { display: flex; gap: 12px; align-items: center; margin: -4px 0 14px; }
+.capture img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+.capture .grow { flex: 1; min-width: 0; }
+.capture .status { font-size: 13px; color: var(--muted); margin: 0 0 6px; }

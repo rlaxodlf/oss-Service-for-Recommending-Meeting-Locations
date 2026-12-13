@@ -11,23 +11,7 @@
 
     .count { font-size: 13px; font-weight: 700; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: 2px; }
 
-    /* ===== 캡처로 자동 채우기 ===== */
-    .dropzone {
-      display: flex; align-items: center; gap: 12px; width: 100%;
-      padding: 14px; margin-bottom: 14px;
-      border: 1.5px dashed #c7d2fe; border-radius: 12px; background: #fafaff;
-      font: inherit; text-align: left; cursor: pointer; color: var(--text);
-    }
-    .dropzone:hover, .dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
-    .dropzone .icon { font-size: 24px; }
-    .dropzone b { display: block; font-size: 15px; }
-    .dropzone small { color: var(--muted); font-size: 13px; }
-    .capture { display: flex; gap: 12px; align-items: center; margin: -4px 0 14px; }
-    .capture img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
-    .capture .grow { flex: 1; min-width: 0; }
-    .capture .status { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
-
-    /* 시간표 격자 스타일은 style.css에 있다 (일반 모드 일정 격자와 함께 쓴다) */
+    /* 캡처 업로드 영역과 시간표 격자 스타일은 style.css에 있다 (일반 모드 화면과 함께 쓴다) */
 
     .confirm { display: flex; gap: 8px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 12px; background: #fffbeb; font-size: 14px; font-weight: 600; cursor: pointer; }
     .confirm input { width: 18px; height: 18px; accent-color: var(--primary); }
@@ -358,7 +342,7 @@
       parseBtn.disabled = true;
       parseStatus.textContent = "분석 중이에요… 잠시만 기다려 주세요.";
       try {
-        const { ok, data } = await parseSchedule(roomId, selectedFile);
+        const { ok, data } = await parseSchedule(selectedFile);
         if (!ok || !Array.isArray(data.classes)) {
           throw new Error(errorText(data, "분석 실패"));
         }
@@ -370,7 +354,7 @@
         parseBtn.textContent = "다시 분석하기";
       } catch (e) {
         // 분석 실패 시 수동 입력(격자 직접 칠하기)으로 안내한다
-        parseStatus.textContent = "캡처를 읽지 못했어요. 아래 시간표를 직접 칠해 주세요.";
+        parseStatus.textContent = (e.message || "캡처를 읽지 못했어요.") + " 아래 시간표를 직접 칠해 주세요.";
       } finally {
         parseBtn.disabled = false;
       }
