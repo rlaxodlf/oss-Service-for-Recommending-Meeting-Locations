@@ -1,6 +1,8 @@
 // 일반 모드 일정 격자: 바쁜 시간을 드래그로 칠한다. (학생 모드 시간표 격자에서 강의실 입력을 뺀 버전)
 // 사용법: const grid = createBusyGrid(element, { days, startH, endH, onChange });
 //         grid.get() → [{ day, start, end }], grid.set(list)
+// 조작: 빈 칸 클릭·드래그 = 추가 / 칸의 위·아래 끝을 드래그 = 시간 늘리고 줄이기 (마우스·터치 모두)
+//       칸을 누르고 Delete·Backspace = 삭제 / 칸에서 마우스 오른쪽 버튼 = 바로 삭제
 
 function createBusyGrid(root, { days, startH = 9, endH = 23, hourPx = 36, step = 30, onChange = () => {} }) {
   let items = [];
@@ -21,6 +23,7 @@ function createBusyGrid(root, { days, startH = 9, endH = 23, hourPx = 36, step =
       </div>
       ${days.map((d) => `<div class="tt-col" data-day="${d}" style="height:${bodyHeight}px"></div>`).join("")}
     </div>
+    <p class="grid-hint">빈 칸을 드래그해서 추가 · 칸의 위·아래 끝을 끌어 시간 조절 · 칸을 누르고 Delete 키 또는 마우스 오른쪽 버튼으로 삭제</p>
     <div class="editor" hidden>
       <div class="editor-head"><span>선택한 일정</span><button class="btn btn-text btn-sm" type="button" data-act="close">완료</button></div>
       <div class="editor-grid">
@@ -50,11 +53,69 @@ function createBusyGrid(root, { days, startH = 9, endH = 23, hourPx = 36, step =
       const time = document.createElement("small");
       time.textContent = it.start + "~" + it.end;
       b.appendChild(time);
+      b.tabIndex = 0; // 키보드(Delete·Backspace)를 받으려면 포커스를 받을 수 있어야 한다
       b.addEventListener("pointerdown", (e) => e.stopPropagation());
       b.addEventListener("click", () => select(i));
+      b.addEventListener("keydown", (e) => {
+        if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          removeItem(i);
+        }
+      });
+      b.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        removeItem(i);
+      });
+      ["top", "bottom"].forEach((edge) => {
+        const h = document.createElement("div");
+        h.className = "resize-handle " + edge;
+        h.addEventListener("pointerdown", (e) => startResize(e, i, edge, b, h));
+        b.appendChild(h);
+      });
       col.appendChild(b);
     });
     onChange(items);
+  }
+
+  function removeItem(i) {
+    items.splice(i, 1);
+    select(-1);
+  }
+
+  // 칸의 위·아래 끝을 끌어 시작·끝 시각을 바꾼다. step(30분) 단위로 맞추고, 최소 한 칸(30분)은 남긴다
+  function startResize(e, i, edge, block, handle) {
+    e.stopPropagation();
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const col = block.parentElement;
+    const orig = { start: toMin(items[i].start), end: toMin(items[i].end) };
+    const minAt = (y) => {
+      const raw = startH * 60 + ((y - col.getBoundingClientRect().top) / hourPx) * 60;
+      return Math.round(raw / step) * step;
+    };
+    const onMove = (ev) => {
+      let m = minAt(ev.clientY);
+      let { start, end } = orig;
+      if (edge === "top") start = Math.min(Math.max(m, startH * 60), end - step);
+      else end = Math.max(Math.min(m, endH * 60), start + step);
+      items[i] = { ...items[i], start: toTime(start), end: toTime(end) };
+      block.style.top = minToPx(start) + "px";
+      block.style.height = Math.max(14, minToPx(end) - minToPx(start)) + "px";
+      block.querySelector("small").textContent = items[i].start + "~" + items[i].end;
+    };
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+      // 끌고 난 뒤 이어서 click이 와도 선택이 바뀌지 않게 한 틱 막는다
+      block.addEventListener("click", (ev) => ev.stopImmediatePropagation(), { once: true, capture: true });
+      select(i);
+      const nb = cols.flatMap((c) => [...c.querySelectorAll(".block.selected")])[0];
+      if (nb) nb.focus();
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
   }
 
   function select(i) {
@@ -73,8 +134,7 @@ function createBusyGrid(root, { days, startH = 9, endH = 23, hourPx = 36, step =
   }));
   editor.querySelector("[data-act=close]").addEventListener("click", () => select(-1));
   editor.querySelector("[data-act=delete]").addEventListener("click", () => {
-    items.splice(selected, 1);
-    select(-1);
+    removeItem(selected);
   });
 
   // 빈 칸을 누르거나 드래그하면 바쁜 시간이 생긴다. 한 번 누르면 1시간짜리
