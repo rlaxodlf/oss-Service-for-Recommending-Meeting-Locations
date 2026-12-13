@@ -47,6 +47,17 @@
 
     .soon { opacity: 0.7; }
 
+    /* 시간 투표·동의 */
+    .vote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .vote-count { font-size: 13px; font-weight: 700; }
+    .vote .voters { font-size: 12px; color: var(--muted); }
+    .best .vote-count, .best .vote .voters { color: white; }
+    .best .vote .voters { opacity: 0.85; }
+    .vote-status { margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: #f3f4f6; font-size: 14px; }
+    .vote-status.confirmed { background: #ecfdf5; border: 1px solid #6ee7b7; }
+    .vote-status b { font-weight: 800; }
+    .vote-status .warn { display: block; margin-top: 4px; font-size: 13px; color: #b45309; }
+
     /* 모두 비는 시간이 없을 때: 한 명만 빠지면 가능한 시간 */
     .alt { margin-top: 14px; padding: 14px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde68a; }
     .alt h3 { margin: 0 0 4px; font-size: 15px; }
@@ -155,6 +166,7 @@
         </div>
         <p id="cond-applied" class="hint cond-applied" hidden></p>
         <div id="slot-loading"><div class="loading"></div><div class="loading"></div></div>
+        <div id="vote-status" class="vote-status" hidden></div>
         <div id="best"></div>
         <ol id="slot-list" class="slot-list"></ol>
         <button id="more-btn" class="btn btn-text btn-block" type="button" hidden></button>
@@ -186,6 +198,9 @@
 
     let allSlots = [];
     let showAll = false;
+    let myVoter = null; // 이 브라우저에서 시간표를 등록한 사람 { scheduleId, editToken }. 투표할 수 있다
+    // 투표 집계 (서버 응답 형태). 불러오기 전에는 빈 집계로 둔다
+    let voteState = { memberCount: 0, votedCount: 0, staleCount: 0, tally: [], confirmedSlotId: null, confirmedSlot: null, votes: {} };
 
     // 다른 화면에서 넘어오며 남긴 알림을 보여 주고, 새로고침해도 다시 뜨지 않게 주소에서 지운다
     if (params.get("saved")) showToast("시간표를 저장했어요 ✔");
@@ -224,6 +239,7 @@
       // 이 브라우저에서 이미 시간표를 등록했다면 등록 대신 수정으로 안내한다
       const saved = loadEditToken(roomId);
       const mine = saved && room.members.find((m) => m.scheduleId === saved.scheduleId);
+      myVoter = mine ? saved : null;
 
       const list = document.getElementById("member-list");
 
@@ -281,7 +297,8 @@
       slotError.textContent = "";
 
       try {
-        const { ok, data } = await getRecommendations(roomId);
+        const [{ ok, data }, votes] = await Promise.all([getRecommendations(roomId), getSlotVotes(roomId).catch(() => null)]);
+        if (votes && votes.ok) voteState = votes.data;
         document.getElementById("slot-loading").hidden = true;
         if (!ok) {
           slotError.textContent = errorText(data, "추천 결과를 불러오지 못했어요.");
@@ -342,7 +359,99 @@
       }
     }
 
+    // ===== 시간 투표·동의 =====
+    // 시간 하나에 붙는 "👍 N명" 표시와, 이 브라우저의 등록자에게만 보이는 투표 버튼
+    function makeVoteControl(slot) {
+      const wrap = document.createElement("div");
+      wrap.className = "vote";
+      const entry = voteState.tally.find((t) => t.slotId === slot.slotId);
+
+      const count = document.createElement("span");
+      count.className = "vote-count";
+      count.textContent = `👍 ${entry ? entry.count : 0}명`;
+      wrap.appendChild(count);
+
+      if (entry && entry.voters.length) {
+        const voters = document.createElement("span");
+        voters.className = "voters";
+        voters.textContent = entry.voters.join(", ");
+        wrap.appendChild(voters);
+      }
+
+      if (myVoter) {
+        const mineHere = voteState.votes[myVoter.scheduleId] === slot.slotId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-sm " + (mineHere ? "btn-outline" : "btn-soft");
+        btn.textContent = mineHere ? "투표 취소" : "이 시간에 투표";
+        btn.addEventListener("click", () => castVote(slot.slotId, mineHere, btn));
+        wrap.appendChild(btn);
+      }
+      return wrap;
+    }
+
+    async function castVote(slotId, cancel, btn) {
+      btn.disabled = true;
+      try {
+        const { ok, data } = cancel
+          ? await deleteSlotVote(roomId, myVoter.scheduleId, myVoter.editToken)
+          : await putSlotVote(roomId, myVoter.scheduleId, myVoter.editToken, slotId);
+        if (!ok) {
+          showToast(errorText(data, "투표하지 못했어요."));
+          btn.disabled = false;
+          loadRecommendations(); // 시간이 바뀌었을 수 있으니 최신 상태로 다시 그린다
+          return;
+        }
+        voteState = data;
+        renderSlots();
+        showToast(cancel ? "투표를 취소했어요" : "투표했어요 ✔");
+      } catch (e) {
+        showToast("서버에 연결할 수 없어요.");
+        btn.disabled = false;
+      }
+    }
+
+    // 확정 여부와 투표 현황을 목록 위에 한 줄로 알려 준다
+    function renderVoteStatus() {
+      const box = document.getElementById("vote-status");
+      box.replaceChildren();
+      box.classList.remove("confirmed");
+      const { confirmedSlot, memberCount, votedCount, staleCount, tally } = voteState;
+
+      if (allSlots.length === 0 || memberCount === 0) {
+        box.hidden = true;
+        return;
+      }
+
+      if (confirmedSlot) {
+        const top = tally.find((t) => t.slotId === confirmedSlot.slotId);
+        box.classList.add("confirmed");
+        const b = document.createElement("b");
+        b.textContent = `✅ 확정: ${DAY_FULL[confirmedSlot.day] ?? confirmedSlot.day} ${confirmedSlot.start} ~ ${confirmedSlot.end}`;
+        box.append(b, document.createTextNode(` · ${memberCount}명 중 ${top ? top.count : 0}명이 동의했어요`));
+      } else {
+        box.textContent = votedCount === 0
+          ? "마음에 드는 시간에 투표해 보세요. 참여자의 절반을 넘게 모이면 그 시간으로 확정돼요."
+          : `${memberCount}명 중 ${votedCount}명이 투표했어요. 절반을 넘게 모이면 확정돼요.`;
+      }
+      if (staleCount > 0) {
+        const warn = document.createElement("span");
+        warn.className = "warn";
+        warn.textContent = `시간표가 바뀌어 사라진 시간에 던진 표 ${staleCount}개는 세지 않았어요. 다시 투표해 주세요.`;
+        box.appendChild(warn);
+      }
+      if (!myVoter) {
+        const hint = document.createElement("span");
+        hint.className = "warn";
+        hint.style.color = "var(--muted)";
+        hint.textContent = "시간표를 등록한 사람만 투표할 수 있어요.";
+        box.appendChild(hint);
+      }
+      box.hidden = false;
+    }
+
     function renderSlots() {
+      renderVoteStatus();
       const bestEl = document.getElementById("best");
       const listEl = document.getElementById("slot-list");
       const moreBtn = document.getElementById("more-btn");
@@ -366,6 +475,7 @@
         tag.textContent = r;
         best.querySelector(".tags").appendChild(tag);
       });
+      best.appendChild(makeVoteControl(first));
       bestEl.appendChild(best);
 
       const visible = showAll ? rest : rest.slice(0, SHOW_COUNT);
@@ -377,6 +487,7 @@
         li.querySelector(".when").textContent = `${DAY_LABELS[slot.day] ?? slot.day} ${slot.start} ~ ${slot.end}`;
         li.querySelector(".reason").textContent = formatMinutes(slot.duration) + (slot.reasons?.length ? " · " + slot.reasons.join(" · ") : "");
         li.querySelector(".score").textContent = slot.score + "점";
+        li.querySelector(".info").appendChild(makeVoteControl(slot));
         listEl.appendChild(li);
       });
 

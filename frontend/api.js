@@ -129,6 +129,25 @@ function getAlternatives(roomId) {
   return request(`/rooms/${roomId}/alternatives`);
 }
 
+// ===== 시간 투표·동의 =====
+// 응답: { memberCount, votedCount, staleCount, tally: [{ slotId, count, voters, slot }],
+//         confirmedSlotId, confirmedSlot, votes: { scheduleId: slotId } }
+function getSlotVotes(roomId) {
+  return request(`/rooms/${roomId}/votes`);
+}
+
+// 내 표를 던지거나 바꾼다. 시간표를 등록할 때 받은 수정 토큰이 필요하다
+function putSlotVote(roomId, scheduleId, editToken, slotId) {
+  return request(`/rooms/${roomId}/votes/${scheduleId}`, jsonOptions("PUT", { slotId }, { "X-Edit-Token": editToken }));
+}
+
+function deleteSlotVote(roomId, scheduleId, editToken) {
+  return request(`/rooms/${roomId}/votes/${scheduleId}`, {
+    method: "DELETE",
+    headers: { "X-Edit-Token": editToken },
+  });
+}
+
 // ===== 시간 조건 =====
 // 조건 하나: { day: "thu", after: "16:00" } | { day, before } | { day, after, before }
 //          | { day, notFrom, notTo } | { day, off: true }
