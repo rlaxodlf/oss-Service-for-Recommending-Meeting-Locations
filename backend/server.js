@@ -43,7 +43,7 @@ app.use("/stations", stationsRouter);
 
 app.get("/", (req, res) => {
     res.json({
-        message: "Meeting Recommendation API",
+        message: "언제볼까 API",
         status: "running"
     });
 });

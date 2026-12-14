@@ -96,7 +96,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="index.html"><span class="brand-mark">📍</span>모임 장소 추천</a>
+      <a class="brand" href="index.html"><span class="brand-mark">📍</span>언제볼까</a>
     </div>
   </header>
 
@@ -238,7 +238,7 @@
     }
 
     function showRoom(room) {
-      document.title = room.name + " · 모임 장소 추천";
+      document.title = room.name + " · 언제볼까";
       document.getElementById("room-name").textContent = room.name;
       document.getElementById("min-minutes").textContent = formatMinutes(room.minMinutes);
       document.getElementById("member-count").textContent = room.members.length + "명";
