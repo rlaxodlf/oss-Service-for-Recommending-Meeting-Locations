@@ -368,6 +368,57 @@
       "capacity": 6,
       "lat": 37.62017,
       "lon": 127.05881
+    },
+    {
+      "id": "bonggus",
+      "name": "봉구스버거",
+      "category": "snack",
+      "tags": [
+        "버거"
+      ],
+      "desc": "버거를 간단히 먹을 수 있어요.",
+      "capacity": 2,
+      "lat": 37.61847,
+      "lon": 127.05736
+    },
+    {
+      "id": "jinguk",
+      "name": "더진국 수육국밥",
+      "category": "meal",
+      "tags": [
+        "국밥",
+        "한식"
+      ],
+      "desc": "수육국밥을 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.61847,
+      "lon": 127.05736
+    },
+    {
+      "id": "yeopgi",
+      "name": "엽기떡볶이",
+      "category": "meal",
+      "tags": [
+        "떡볶이",
+        "분식"
+      ],
+      "desc": "떡볶이를 먹을 수 있어요.",
+      "capacity": 4,
+      "lat": 37.62107,
+      "lon": 127.05891
+    },
+    {
+      "id": "katsback",
+      "name": "카츠백",
+      "category": "meal",
+      "tags": [
+        "돈까스",
+        "일식"
+      ],
+      "desc": "돈까스를 먹을 수 있어요.",
+      "capacity": 6,
+      "lat": 37.62125,
+      "lon": 127.05936
     }
   ]
 }
