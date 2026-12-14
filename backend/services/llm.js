@@ -28,6 +28,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // system 규칙과 사용자 문장을 보내고, 모델이 돌려준 JSON 객체를 반환한다.
 // options.image에 data URL("data:image/png;base64,...")을 주면 문장과 함께 이미지도 보낸다. (시간표 캡처 분석)
+// options.temperature를 주면 답의 무작위성을 정한다. 0이면 같은 입력에 거의 같은 답이 나온다.
 async function askJson(system, userText, options = {}) {
     const userContent = options.image
         ? [
@@ -59,7 +60,8 @@ async function askJson(system, userText, options = {}) {
                         { role: "user", content: userContent }
                     ],
                     response_format: { type: "json_object" },
-                    reasoning_effort: "low"
+                    reasoning_effort: "low",
+                    ...(options.temperature !== undefined && { temperature: options.temperature })
                 }),
                 signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now()))
             });

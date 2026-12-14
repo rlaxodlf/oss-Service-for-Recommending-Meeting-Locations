@@ -79,17 +79,81 @@ test("시각을 알 수 없어 비워 온 수업은 버리고 dropped로 센다"
     assert.equal(result.dropped, 1);
 });
 
-test("프롬프트에 교시표와 강의실 규칙이 들어 있다", () => {
+test("시각이 없고 교시 번호만 있는 칸은 서버가 교시표로 시각을 정한다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "thu", start: "", end: "", firstPeriod: 0, lastPeriod: 2, room: "새빛304" },
+        { name: "B", day: "tue", start: "", end: "", firstPeriod: 2, lastPeriod: 2, room: "새빛203" },
+        { name: "C", day: "fri", start: "", end: "", firstPeriod: 3, lastPeriod: 4, room: "새빛102" },
+        { name: "D", day: "mon", start: "", end: "", firstPeriod: 5, lastPeriod: 6, room: "새빛104" },
+        { name: "E", day: "wed", start: "", end: "", firstPeriod: 7, lastPeriod: 7, room: "새빛301" }
+    ]));
+    assert.deepEqual(result.classes.map((c) => `${c.day} ${c.start}~${c.end}`), [
+        "thu 08:00~11:45",
+        "tue 10:30~11:45",
+        "fri 12:00~14:45",
+        "mon 15:00~17:45",
+        "wed 18:00~19:15"
+    ]);
+});
+
+test("칸에 시각이 적혀 있으면 교시 번호보다 그 시각을 쓴다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "wed", start: "16:30", end: "18:45", firstPeriod: 6, lastPeriod: 6, room: "새빛104" }
+    ]));
+    assert.deepEqual(result.classes.map((c) => `${c.start}~${c.end}`), ["16:30~18:45"]);
+});
+
+test("교시 번호가 표에 없거나 순서가 틀리면 그 수업은 버린다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "mon", start: "", end: "", firstPeriod: 8, lastPeriod: 8, room: "A1" },
+        { name: "B", day: "tue", start: "", end: "", firstPeriod: 4, lastPeriod: 2, room: "B1" },
+        { name: "C", day: "wed", start: "", end: "", firstPeriod: -1, lastPeriod: 1, room: "C1" },
+        { name: "D", day: "thu", start: "", end: "", firstPeriod: "2", lastPeriod: "3", room: "D1" },
+        { name: "E", day: "fri", start: "", end: "", room: "E1" }
+    ]));
+    assert.deepEqual(result.classes, []);
+    assert.equal(result.dropped, 5);
+});
+
+test("프롬프트는 교시 번호를 읽게 하고 강의실 규칙을 담고 있다", () => {
     const { SYSTEM } = require("../services/scheduleParser");
-    assert.match(SYSTEM, /0교시 08:00~09:15/);
-    assert.match(SYSTEM, /6교시 16:30~17:45/);
-    assert.match(SYSTEM, /7교시 18:00~19:15/);
+    assert.match(SYSTEM, /firstPeriod/);
+    assert.match(SYSTEM, /lastPeriod/);
     assert.match(SYSTEM, /같은 과목이 다른 요일에 있는지/);
     assert.match(SYSTEM, /"\?"로 씁니다/);
 });
 
+test("캡처 분석은 temperature 0으로 호출한다", async () => {
+    let received;
+    await parseScheduleImage(PNG, async (system, text, options) => {
+        received = options;
+        return { classes: [] };
+    });
+    assert.equal(received.temperature, 0);
+});
+
 test("수업이 하나도 없으면 빈 목록이다", async () => {
-    assert.deepEqual(await parseScheduleImage(PNG, answer([])), { classes: [], dropped: 0 });
+    assert.deepEqual(await parseScheduleImage(PNG, answer([])), { classes: [], dropped: 0, periodCount: 0 });
+});
+
+test("교시 번호로 시각을 정한 수업 수를 periodCount로 알린다", async () => {
+    const result = await parseScheduleImage(PNG, answer([
+        { name: "A", day: "mon", start: "", end: "", firstPeriod: 3, lastPeriod: 3, room: "A1" },
+        { name: "B", day: "tue", start: "", end: "", firstPeriod: 4, lastPeriod: 5, room: "B1" },
+        { name: "C", day: "wed", start: "10:00", end: "11:00", room: "C1" }
+    ]));
+    assert.equal(result.classes.length, 3);
+    assert.equal(result.periodCount, 2, "칸에 시각이 적힌 수업은 세지 않는다");
+});
+
+test("시각이 모두 적힌 캡처는 periodCount가 0이다", async () => {
+    const result = await parseScheduleImage(PNG, answer([{ name: "C", day: "wed", start: "10:00", end: "11:00", room: "C1" }]));
+    assert.equal(result.periodCount, 0);
+});
+
+test("결과에는 fromPeriods 같은 내부 표시를 넣지 않는다", async () => {
+    const result = await parseScheduleImage(PNG, answer([{ name: "A", day: "mon", start: "", end: "", firstPeriod: 0, lastPeriod: 0, room: "A1" }]));
+    assert.deepEqual(Object.keys(result.classes[0]).sort(), ["building", "day", "end", "start"]);
 });
 
 test("classes 목록이 없는 답은 bad_answer 오류다", async () => {
@@ -171,7 +235,8 @@ test("경로: 이미지를 보내면 수업 목록을 돌려주고, LLM에는 �
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
         classes: [{ day: "mon", start: "10:30", end: "12:00", building: "한울관 301" }],
-        dropped: 0
+        dropped: 0,
+        periodCount: 0
     });
     const userContent = llmRequests[0].messages[1].content;
     assert.equal(userContent[1].type, "image_url");

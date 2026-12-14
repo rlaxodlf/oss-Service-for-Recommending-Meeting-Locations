@@ -65,15 +65,50 @@ function errorText(data, fallback = "요청을 처리하지 못했어요.") {
 }
 
 // 공통 요청 함수. 응답 본문이 JSON이 아니어도 실패하지 않도록 처리한다.
-async function request(path, options = {}) {
-  const res = await fetch(API + path, options);
-  let data = null;
-  try {
-    data = await res.json();
-  } catch (e) {
-    data = null;
+// 무료 서버는 한동안 쓰지 않으면 잠들어서 첫 요청이 최대 1분 걸린다.
+// 응답이 늦어지면 멈춘 게 아니라는 것을 화면 위쪽 띠로 알리고, 응답이 오면 걷는다.
+// 캡처 분석은 원래 오래 걸리고 화면에 "분석 중" 문구가 따로 있어서 띠를 띄우지 않는다.
+const SLOW_NOTICE_MS = 3000;
+let slowRequests = 0;
+
+function setSlowNotice(on) {
+  let bar = document.getElementById("slow-notice");
+  if (!on) {
+    if (bar) bar.hidden = true;
+    return;
   }
-  return { ok: res.ok, status: res.status, data };
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "slow-notice";
+    bar.className = "slow-notice";
+    bar.setAttribute("role", "status");
+    bar.textContent = "서버를 깨우는 중이에요. 무료 서버라 한동안 쓰지 않으면 첫 접속에 최대 1분 걸려요. 조금만 기다려 주세요.";
+    document.body.prepend(bar);
+  }
+  bar.hidden = false;
+}
+
+async function request(path, options = {}) {
+  const watch = !path.startsWith("/schedules/parse");
+  let counted = false; // 이 요청이 띠를 띄우는 데 참여했는지
+  const timer = watch ? setTimeout(() => { counted = true; slowRequests += 1; setSlowNotice(true); }, SLOW_NOTICE_MS) : null;
+  try {
+    const res = await fetch(API + path, options);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = null;
+    }
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    if (timer) clearTimeout(timer);
+    // 띠를 띄운 요청이 모두 끝났을 때만 걷는다 (다른 느린 요청이 아직 있으면 유지)
+    if (counted) {
+      slowRequests -= 1;
+      if (slowRequests === 0) setSlowNotice(false);
+    }
+  }
 }
 
 const jsonOptions = (method, body, headers = {}) => ({
@@ -121,6 +156,49 @@ function deleteSchedule(roomId, scheduleId, editToken) {
 // ===== 공통 시간 추천 =====
 function getRecommendations(roomId) {
   return request(`/rooms/${roomId}/recommendations`);
+}
+
+// 모두 비는 시간이 없을 때, 한 명만 빠지면 가능한 시간.
+// 응답: { alternatives: [{ scheduleId, nickname, slotCount, slots: [{ day, start, end, duration, score }] }] }
+function getAlternatives(roomId) {
+  return request(`/rooms/${roomId}/alternatives`);
+}
+
+// ===== 시간 투표·동의 =====
+// 응답: { memberCount, votedCount, staleCount, tally: [{ slotId, count, voters, slot }],
+//         confirmedSlotId, confirmedSlot, votes: { scheduleId: slotId } }
+function getSlotVotes(roomId) {
+  return request(`/rooms/${roomId}/votes`);
+}
+
+// 내 표를 던지거나 바꾼다. 시간표를 등록할 때 받은 수정 토큰이 필요하다
+function putSlotVote(roomId, scheduleId, editToken, slotId) {
+  return request(`/rooms/${roomId}/votes/${scheduleId}`, jsonOptions("PUT", { slotId }, { "X-Edit-Token": editToken }));
+}
+
+function deleteSlotVote(roomId, scheduleId, editToken) {
+  return request(`/rooms/${roomId}/votes/${scheduleId}`, {
+    method: "DELETE",
+    headers: { "X-Edit-Token": editToken },
+  });
+}
+
+// ===== "이 시간 못 가요" =====
+// 못 가는 시간으로 저장하면 서버가 그 시간을 바쁜 시간으로 빼고 추천을 다시 계산한다.
+// 응답: { declines: [{ declineId, scheduleId, nickname, day, start, end }] }
+function getDeclines(roomId) {
+  return request(`/rooms/${roomId}/declines`);
+}
+
+function postDecline(roomId, scheduleId, editToken, slotId) {
+  return request(`/rooms/${roomId}/declines/${scheduleId}`, jsonOptions("POST", { slotId }, { "X-Edit-Token": editToken }));
+}
+
+function deleteDecline(roomId, scheduleId, editToken, declineId) {
+  return request(`/rooms/${roomId}/declines/${scheduleId}/${declineId}`, {
+    method: "DELETE",
+    headers: { "X-Edit-Token": editToken },
+  });
 }
 
 // ===== 시간 조건 =====
@@ -190,6 +268,7 @@ async function parseBusy(file) {
     data: {
       busy: result.data.classes.map(({ day, start, end }) => ({ day, start, end })),
       dropped: result.data.dropped,
+      periodCount: result.data.periodCount,
     },
   };
 }

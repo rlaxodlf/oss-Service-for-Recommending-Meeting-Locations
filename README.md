@@ -41,9 +41,9 @@ README 1장의 다섯 가지 중 **"여러 사람이 함께 씀"**, **"데이터
 | 시간 조건 | 팀원이 확인한 조건("목 16:00 이후만", "화 14:00~16:00 안 됨", "월 하루 종일 안 됨" 등)을 바쁜 시간으로 바꿔 수업과 함께 뺀다 | `rules/constraints.js` | 구현됨 |
 | 입력 검증 | 요일·시각 형식, 시작 < 종료, 한 사람의 수업 겹침, 선호 시간대 값 | `rules/validation.js` | 구현됨 |
 | 시간 순위 | 공강 길이 + 선호 시간대 + 오후 가산점, 같은 점수는 요일·시각 순 | `rules/scoring.js` | 구현됨 |
-| 대안 시간 | 확정한 시간에 한 명이 못 오면, 나머지 조건으로 대안 시간을 다시 고른다 | (예정) | 예정 |
+| 대안 시간 | 공통 시간이 없으면 "한 명만 빠지면 가능한 시간"을 알려 주고, 확정한 시간에 못 오는 사람이 생기면 그 시간을 바쁜 시간으로 빼서 추천을 다시 계산한다 | `rules/alternatives.js`, `rules/declines.js` | 구현됨 |
 | 캠퍼스 장소 | 직전 강의실 → 장소 → 직후 강의실 도보 시간 합, 인원·종류 조건과 점수 | (예정) | 예정 |
-| 투표 집계 | 한 사람 한 표, 빠진 사람 표 제외, 과반이면 확정 | `rules/votes.js` | 구현됨 (일반 모드) |
+| 투표 집계 | 한 사람 한 표, 빠진 사람 표 제외, 과반이면 확정. 학생 모드는 시간 후보에 투표하고, 시간표가 바뀌어 사라진 시간의 표는 세지 않는다 | `rules/votes.js`, `rules/slotVotes.js` | 구현됨 |
 | 출발역 → 가운데 핫플 역 | 노선을 따라 최단 시간(구간 시간 + 환승 4분)을 구하고, 가장 먼 사람의 시간·시간 차이·핫플 점수로 순위 | `rules/route.js`, `rules/midpoint.js` | 구현됨 (일반 모드) |
 | 일반 모드 공통 시간 | 주말 포함, 일정을 넣은 사람만 대상, 선호 시간대와 겹치는지로 점수 | `rules/freeTime.js` | 구현됨 (일반 모드) |
 
@@ -71,6 +71,9 @@ Express 서버가 방·시간표·약속·투표를 JSON 파일에 저장하고,
 | 공통 시간 순위 | `GET /rooms/:id/recommendations` | 구현됨 |
 | 조건 문장 분석 (LLM, 저장하지 않음) | `POST /rooms/:id/constraints/parse` | 구현됨 |
 | 조건 저장 | `PUT /rooms/:id/schedules/:scheduleId/constraints` (수정 토큰) | 구현됨 |
+| 한 명만 빠지면 가능한 시간 | `GET /rooms/:id/alternatives` | 구현됨 |
+| 시간 투표·확정 | `GET /rooms/:id/votes`, `PUT`·`DELETE /rooms/:id/votes/:scheduleId` (수정 토큰) | 구현됨 |
+| "이 시간 못 가요" (추천 다시 계산) | `GET /rooms/:id/declines`, `POST /rooms/:id/declines/:scheduleId`, `DELETE .../:declineId` (수정 토큰) | 구현됨 |
 | 시간표 캡처 분석 (LLM, 저장하지 않음. 일반 모드와 공용) | `POST /schedules/parse` `{ image: "data:image/png;base64,..." }` | 구현됨 |
 | 장소 목록·추천 | `GET /places`, `GET /rooms/:id/slots/:slotId/places` | 예정 |
 
