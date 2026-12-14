@@ -1,0 +1,330 @@
+{
+  "source": "OpenStreetMap (ODbL). 건물·가게 이름과 좌표를 Overpass API로 받아 광운대 주변만 골랐다.",
+  "fetchedAt": "2026-12-14",
+  "note": "capacity(수용 인원)와 desc(소개)는 팀이 정한 추정값이다. 좌표가 건물 가운데라서 실제 출입구와 몇십 m 차이가 날 수 있다.",
+  "categories": {
+    "cafe": "카페",
+    "meal": "식사",
+    "study": "공부",
+    "snack": "간식"
+  },
+  "places": [
+    {
+      "id": "library",
+      "name": "중앙도서관",
+      "category": "study",
+      "tags": [
+        "조용함",
+        "공부"
+      ],
+      "desc": "조용히 모여 공부하기 좋아요. 스터디룸 이용은 도서관에 확인하세요.",
+      "capacity": 8,
+      "lat": 37.62,
+      "lon": 127.05878
+    },
+    {
+      "id": "hamji",
+      "name": "함지마루",
+      "category": "meal",
+      "tags": [
+        "학식",
+        "저렴"
+      ],
+      "desc": "학교 안 푸드코트예요. 수업 사이에 가볍게 먹기 좋아요.",
+      "capacity": 10,
+      "lat": 37.61927,
+      "lon": 127.05831
+    },
+    {
+      "id": "gongcha",
+      "name": "공차",
+      "category": "cafe",
+      "tags": [
+        "음료"
+      ],
+      "desc": "음료를 마시며 이야기하기 좋아요.",
+      "capacity": 6,
+      "lat": 37.62007,
+      "lon": 127.05866
+    },
+    {
+      "id": "compose",
+      "name": "컴포즈커피",
+      "category": "cafe",
+      "tags": [
+        "저렴",
+        "커피"
+      ],
+      "desc": "가격이 저렴한 커피 가게예요.",
+      "capacity": 6,
+      "lat": 37.62014,
+      "lon": 127.0587
+    },
+    {
+      "id": "sulbing",
+      "name": "설빙",
+      "category": "cafe",
+      "tags": [
+        "디저트",
+        "빙수"
+      ],
+      "desc": "빙수와 디저트를 먹으며 수다 떨기 좋아요.",
+      "capacity": 8,
+      "lat": 37.62007,
+      "lon": 127.0582
+    },
+    {
+      "id": "nineoclock",
+      "name": "나인어클락",
+      "category": "cafe",
+      "tags": [
+        "카페"
+      ],
+      "desc": "앉아서 이야기하기 좋은 카페예요.",
+      "capacity": 8,
+      "lat": 37.61888,
+      "lon": 127.05763
+    },
+    {
+      "id": "mammoth",
+      "name": "매머드커피",
+      "category": "cafe",
+      "tags": [
+        "저렴",
+        "커피"
+      ],
+      "desc": "가격이 저렴한 커피 가게예요.",
+      "capacity": 8,
+      "lat": 37.62022,
+      "lon": 127.06152
+    },
+    {
+      "id": "breadanco",
+      "name": "브레댄코",
+      "category": "cafe",
+      "tags": [
+        "빵",
+        "간단히"
+      ],
+      "desc": "빵을 사서 가볍게 먹기 좋은 가게예요.",
+      "capacity": 4,
+      "lat": 37.61997,
+      "lon": 127.0586
+    },
+    {
+      "id": "kimgane",
+      "name": "김가네",
+      "category": "meal",
+      "tags": [
+        "분식",
+        "빠름"
+      ],
+      "desc": "김밥·분식을 빨리 먹을 수 있어요.",
+      "capacity": 12,
+      "lat": 37.62022,
+      "lon": 127.05887
+    },
+    {
+      "id": "jinsim",
+      "name": "진심카츠",
+      "category": "meal",
+      "tags": [
+        "돈까스",
+        "일식"
+      ],
+      "desc": "돈까스 식당이에요.",
+      "capacity": 8,
+      "lat": 37.62029,
+      "lon": 127.05879
+    },
+    {
+      "id": "jangsu",
+      "name": "장수국수",
+      "category": "meal",
+      "tags": [
+        "국수",
+        "한식"
+      ],
+      "desc": "국수를 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.62019,
+      "lon": 127.05829
+    },
+    {
+      "id": "gimbap",
+      "name": "김밥천국",
+      "category": "meal",
+      "tags": [
+        "분식",
+        "빠름"
+      ],
+      "desc": "분식을 빠르게 먹을 수 있어요.",
+      "capacity": 12,
+      "lat": 37.62057,
+      "lon": 127.05857
+    },
+    {
+      "id": "pureun",
+      "name": "푸른스시",
+      "category": "meal",
+      "tags": [
+        "초밥",
+        "일식"
+      ],
+      "desc": "초밥집이에요.",
+      "capacity": 8,
+      "lat": 37.62055,
+      "lon": 127.0586
+    },
+    {
+      "id": "yoonscoo",
+      "name": "윤스쿡",
+      "category": "meal",
+      "tags": [
+        "식사"
+      ],
+      "desc": "가볍게 식사하기 좋아요.",
+      "capacity": 8,
+      "lat": 37.62032,
+      "lon": 127.05843
+    },
+    {
+      "id": "hanggi",
+      "name": "한끼",
+      "category": "meal",
+      "tags": [
+        "한식"
+      ],
+      "desc": "한식을 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.62022,
+      "lon": 127.05832
+    },
+    {
+      "id": "sinyeon",
+      "name": "신연마라탕",
+      "category": "meal",
+      "tags": [
+        "마라탕",
+        "중식"
+      ],
+      "desc": "마라탕을 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.62073,
+      "lon": 127.05863
+    },
+    {
+      "id": "humun",
+      "name": "후문식당",
+      "category": "meal",
+      "tags": [
+        "한식"
+      ],
+      "desc": "한식을 먹을 수 있어요.",
+      "capacity": 10,
+      "lat": 37.62018,
+      "lon": 127.06128
+    },
+    {
+      "id": "maojungsik",
+      "name": "마오중식",
+      "category": "meal",
+      "tags": [
+        "중식"
+      ],
+      "desc": "중식을 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.61976,
+      "lon": 127.05749
+    },
+    {
+      "id": "icheungjip",
+      "name": "이층집",
+      "category": "meal",
+      "tags": [
+        "한식"
+      ],
+      "desc": "한식을 먹을 수 있어요.",
+      "capacity": 10,
+      "lat": 37.61934,
+      "lon": 127.05747
+    },
+    {
+      "id": "byeongcheon",
+      "name": "병천청년순대",
+      "category": "meal",
+      "tags": [
+        "순대국",
+        "한식"
+      ],
+      "desc": "순대국밥을 먹을 수 있어요.",
+      "capacity": 10,
+      "lat": 37.61937,
+      "lon": 127.0575
+    },
+    {
+      "id": "gwangunbunsik",
+      "name": "광운분식",
+      "category": "meal",
+      "tags": [
+        "분식",
+        "저렴"
+      ],
+      "desc": "분식을 저렴하게 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.6188,
+      "lon": 127.0568
+    },
+    {
+      "id": "gosine",
+      "name": "고씨네",
+      "category": "meal",
+      "tags": [
+        "한식"
+      ],
+      "desc": "한식을 먹을 수 있어요.",
+      "capacity": 10,
+      "lat": 37.61937,
+      "lon": 127.0575
+    },
+    {
+      "id": "mindeulle",
+      "name": "민들레국수",
+      "category": "meal",
+      "tags": [
+        "국수",
+        "한식"
+      ],
+      "desc": "국수를 먹을 수 있어요.",
+      "capacity": 8,
+      "lat": 37.62135,
+      "lon": 127.05901
+    },
+    {
+      "id": "frankburger",
+      "name": "프랭크버거",
+      "category": "snack",
+      "tags": [
+        "버거",
+        "빠름"
+      ],
+      "desc": "버거를 빠르게 먹을 수 있어요.",
+      "capacity": 6,
+      "lat": 37.62003,
+      "lon": 127.05824
+    },
+    {
+      "id": "samgyeop",
+      "name": "대나무통 삼겹 돌판구이",
+      "category": "meal",
+      "tags": [
+        "고기",
+        "회식"
+      ],
+      "desc": "단체로 고기를 먹기 좋은 고깃집이에요. 캠퍼스에서 거리가 있는 편이에요.",
+      "capacity": 20,
+      "lat": 37.6172,
+      "lon": 127.06319
+    }
+  ]
+}

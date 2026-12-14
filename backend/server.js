@@ -11,6 +11,7 @@ const slotsRouter = require("./routes/slots");
 const constraintsRouter = require("./routes/constraints");
 const slotVotesRouter = require("./routes/slotVotes");
 const declinesRouter = require("./routes/declines");
+const placesRouter = require("./routes/places");
 const scheduleImageRouter = require("./routes/scheduleImage");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
@@ -37,6 +38,9 @@ app.use("/rooms", slotsRouter);
 app.use("/rooms", constraintsRouter);
 app.use("/rooms", slotVotesRouter);
 app.use("/rooms", declinesRouter);
+
+// 캠퍼스 장소 추천 (학생 모드): /places, /rooms/:id/slots/:slotId/places
+app.use("/", placesRouter);
 
 // 일반 모드(친구 약속) API
 app.use("/meetups", meetupsRouter);

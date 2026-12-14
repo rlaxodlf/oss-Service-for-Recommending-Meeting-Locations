@@ -1,0 +1,119 @@
+{
+  "source": "OpenStreetMap (ODbL). 건물·가게 이름과 좌표를 Overpass API로 받아 광운대 주변만 골랐다.",
+  "fetchedAt": "2026-12-14",
+  "note": "capacity(수용 인원)와 desc(소개)는 팀이 정한 추정값이다. 좌표가 건물 가운데라서 실제 출입구와 몇십 m 차이가 날 수 있다.",
+  "buildings": [
+    {
+      "id": "saebit",
+      "name": "새빛관",
+      "aliases": [
+        "새빛",
+        "saebit"
+      ],
+      "lat": 37.61977,
+      "lon": 127.0609
+    },
+    {
+      "id": "bima",
+      "name": "비마관",
+      "aliases": [
+        "비마",
+        "bima"
+      ],
+      "lat": 37.61954,
+      "lon": 127.05997
+    },
+    {
+      "id": "hwado",
+      "name": "화도관",
+      "aliases": [
+        "화도",
+        "hwado"
+      ],
+      "lat": 37.62046,
+      "lon": 127.05951
+    },
+    {
+      "id": "hanul",
+      "name": "한울관",
+      "aliases": [
+        "한울",
+        "hanul"
+      ],
+      "lat": 37.62069,
+      "lon": 127.05709
+    },
+    {
+      "id": "chambit",
+      "name": "참빛관",
+      "aliases": [
+        "참빛",
+        "chambit"
+      ],
+      "lat": 37.61915,
+      "lon": 127.06101
+    },
+    {
+      "id": "okui",
+      "name": "옥의관",
+      "aliases": [
+        "옥의",
+        "okui"
+      ],
+      "lat": 37.61881,
+      "lon": 127.05906
+    },
+    {
+      "id": "research",
+      "name": "연구관",
+      "aliases": [
+        "연구",
+        "research"
+      ],
+      "lat": 37.61955,
+      "lon": 127.05752
+    },
+    {
+      "id": "welfare",
+      "name": "복지관",
+      "aliases": [
+        "복지",
+        "welfare"
+      ],
+      "lat": 37.61936,
+      "lon": 127.05842
+    },
+    {
+      "id": "anniv80",
+      "name": "80주년기념관",
+      "aliases": [
+        "80주년",
+        "기념관",
+        "anniv80"
+      ],
+      "lat": 37.62017,
+      "lon": 127.05881
+    },
+    {
+      "id": "library",
+      "name": "중앙도서관",
+      "aliases": [
+        "도서관",
+        "library"
+      ],
+      "lat": 37.62,
+      "lon": 127.05878
+    },
+    {
+      "id": "donghae",
+      "name": "동해문화예술관",
+      "aliases": [
+        "동해",
+        "문화예술관",
+        "donghae"
+      ],
+      "lat": 37.61992,
+      "lon": 127.05743
+    }
+  ]
+}
