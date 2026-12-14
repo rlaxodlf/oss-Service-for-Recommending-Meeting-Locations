@@ -122,8 +122,10 @@
       "id": "jangsu",
       "name": "장수국수",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "국수"
+      ],
+      "desc": "국수 가게예요.",
       "capacity": 8,
       "lat": 37.62019,
       "lon": 127.05829
@@ -208,8 +210,10 @@
       "id": "mindeulle",
       "name": "민들레국수",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "국수"
+      ],
+      "desc": "국수 가게예요.",
       "capacity": 3,
       "lat": 37.62135,
       "lon": 127.05901
@@ -383,8 +387,10 @@
       "id": "katsback",
       "name": "카츠백",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "돈카츠"
+      ],
+      "desc": "돈카츠 가게예요.",
       "capacity": 6,
       "lat": 37.62125,
       "lon": 127.05936
