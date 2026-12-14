@@ -22,8 +22,9 @@ const member = (n, classes) => ({ scheduleId: "id-" + n, nickname: n, classes })
 test("두 지점 사이 직선거리와 도보 시간", () => {
     const d = campus.distanceM(B[0], B[1]);
     assert.ok(d > 220 && d < 224, "위도 0.002도는 약 222m: " + d);
-    // 222m × 1.3 ÷ 70 = 4.12 → 4.1분
-    assert.equal(campus.walkMinutes(B[0], B[1]), 4.1);
+    // 222m × 1.3 ÷ (4300m ÷ 60분 = 71.7m/분) = 4.03 → 4.0분
+    assert.equal(campus.WALK_KMH, 4.3);
+    assert.equal(campus.walkMinutes(B[0], B[1]), 4);
     assert.equal(campus.walkMinutes(B[0], B[0]), 0);
 });
 
