@@ -215,18 +215,6 @@
       "lon": 127.06128
     },
     {
-      "id": "icheungjip",
-      "name": "이층집",
-      "category": "meal",
-      "tags": [
-        "한식"
-      ],
-      "desc": "한식을 먹을 수 있어요.",
-      "capacity": 10,
-      "lat": 37.61934,
-      "lon": 127.05747
-    },
-    {
       "id": "gosine",
       "name": "고씨네",
       "category": "meal",
