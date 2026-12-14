@@ -71,7 +71,7 @@
         </div>
 
         <div class="tt" id="tt"></div>
-        <p class="hint">빈 칸을 <b>누르거나 드래그</b>해서 수업을 추가해요. 칠한 칸을 누르면 고칠 수 있어요.</p>
+        <p class="hint">빈 칸을 <b>누르거나 드래그</b>해서 수업을 추가해요. 칠한 칸의 <b>위·아래 끝을 끌면</b> 시간을 늘리고 줄일 수 있고, 칸을 누른 채 <b>Delete 키</b>나 <b>마우스 오른쪽 버튼</b>을 누르면 지워져요.</p>
 
         <div class="editor" id="editor" hidden>
           <div class="editor-head">
@@ -194,12 +194,71 @@
         const time = document.createElement("small");
         time.textContent = c.start + "~" + c.end;
         b.appendChild(time);
+        b.tabIndex = 0; // 키보드(Delete·Backspace)를 받으려면 포커스를 받을 수 있어야 한다
         b.addEventListener("pointerdown", (e) => e.stopPropagation()); // 사각형 위에서는 새 수업 드래그가 시작되지 않도록 이벤트 전파를 막는다
         b.addEventListener("click", () => select(i));
+        b.addEventListener("keydown", (e) => {
+          // 입력 칸에서 글자를 지울 때가 아니라 칸 자체에 포커스가 있을 때만 삭제한다
+          if (e.target === b && (e.key === "Delete" || e.key === "Backspace")) {
+            e.preventDefault();
+            removeClass(i);
+          }
+        });
+        b.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          removeClass(i);
+        });
+        ["top", "bottom"].forEach((edge) => {
+          const h = document.createElement("div");
+          h.className = "resize-handle " + edge;
+          h.addEventListener("pointerdown", (e) => startResize(e, i, edge, b, h));
+          b.appendChild(h);
+        });
         col.appendChild(b);
       });
       document.getElementById("class-count").textContent = classes.length + "개";
       document.getElementById("clear-btn").hidden = classes.length === 0;
+    }
+
+    function removeClass(i) {
+      classes.splice(i, 1);
+      select(-1);
+    }
+
+    // 칸의 위·아래 끝을 끌어 시작·끝 시각을 바꾼다. STEP(30분) 단위로 맞추고, 최소 한 칸은 남긴다
+    function startResize(e, i, edge, block, handle) {
+      e.stopPropagation();
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      const col = block.parentElement;
+      const orig = { start: toMin(classes[i].start), end: toMin(classes[i].end) };
+      const minAt = (y) => {
+        const raw = START_H * 60 + ((y - col.getBoundingClientRect().top) / HOUR_PX) * 60;
+        return Math.round(raw / STEP) * STEP;
+      };
+      const onMove = (ev) => {
+        const m = minAt(ev.clientY);
+        let { start, end } = orig;
+        if (edge === "top") start = Math.min(Math.max(m, START_H * 60), end - STEP);
+        else end = Math.max(Math.min(m, END_H * 60), start + STEP);
+        classes[i] = { ...classes[i], start: toTime(start), end: toTime(end) };
+        block.style.top = minToPx(start) + "px";
+        block.style.height = Math.max(16, minToPx(end) - minToPx(start)) + "px";
+        block.querySelector("small").textContent = classes[i].start + "~" + classes[i].end;
+      };
+      const onUp = () => {
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onUp);
+        handle.removeEventListener("pointercancel", onUp);
+        // 끌고 난 뒤 이어서 click이 와도 선택이 바뀌지 않게 한 번 막는다
+        block.addEventListener("click", (ev) => ev.stopImmediatePropagation(), { once: true, capture: true });
+        select(i);
+        const nb = tt.querySelector(".block.selected");
+        if (nb) nb.focus();
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onUp);
+      handle.addEventListener("pointercancel", onUp);
     }
 
     function select(i) {
@@ -224,10 +283,7 @@
       if (e.key === "Enter") { e.preventDefault(); select(-1); }
     });
     document.getElementById("ed-close").addEventListener("click", () => select(-1));
-    document.getElementById("ed-delete").addEventListener("click", () => {
-      classes.splice(selected, 1);
-      select(-1);
-    });
+    document.getElementById("ed-delete").addEventListener("click", () => removeClass(selected));
     document.getElementById("clear-btn").addEventListener("click", () => {
       if (!confirm("칠한 수업을 모두 지울까요?")) return;
       classes = [];
