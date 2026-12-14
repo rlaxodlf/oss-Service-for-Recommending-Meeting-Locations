@@ -7,7 +7,8 @@ const buildingsData = require("../data/buildings.json");
 const placesData = require("../data/places.json");
 
 const DETOUR = 1.3;       // 직선거리 → 실제 걷는 거리 (길이 직선이 아니고, 광운대는 언덕이 있다)
-const WALK_M_PER_MIN = 70; // 걷는 속도 (분당 미터, 시속 4.2km)
+const WALK_KMH = 4.3;      // 걷는 속도 (시속 km). 여성의 평균 보행 속도를 기준으로 여유 있게 잡았다
+const WALK_M_PER_MIN = (WALK_KMH * 1000) / 60;
 const LINK_GAP_MIN = 120;  // 수업이 이 시간(분)보다 더 떨어져 있으면 그 수업에서 오가는 것으로 보지 않는다
 const WALK_PENALTY = 4;    // 점수: 한 사람당 평균 도보 1분마다 깎는 점
 const MAX_PENALTY = 2;     // 점수: 가장 오래 걷는 사람의 도보 1분마다 깎는 점
@@ -133,6 +134,6 @@ function recommendPlaces(room, slot, options = {}, data = {}) {
 
 module.exports = {
     distanceM, walkMinutes, findBuilding, neighborBuildings, recommendPlaces,
-    DETOUR, WALK_M_PER_MIN, LINK_GAP_MIN, TOP_N,
+    DETOUR, WALK_KMH, WALK_M_PER_MIN, LINK_GAP_MIN, TOP_N,
     categories: placesData.categories
 };
