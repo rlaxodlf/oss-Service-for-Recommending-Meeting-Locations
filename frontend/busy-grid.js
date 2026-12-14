@@ -55,7 +55,11 @@ function createBusyGrid(root, { days, startH = 9, endH = 23, hourPx = 36, step =
       b.appendChild(time);
       b.tabIndex = 0; // 키보드(Delete·Backspace)를 받으려면 포커스를 받을 수 있어야 한다
       b.addEventListener("pointerdown", (e) => e.stopPropagation());
-      b.addEventListener("click", () => select(i));
+      // select()가 칸을 모두 다시 그려서 포커스가 사라지므로, 누른 칸을 다시 찾아 포커스를 줘야 Delete 키가 먹는다
+      b.addEventListener("click", () => {
+        select(i);
+        root.querySelector(".block.selected")?.focus();
+      });
       b.addEventListener("keydown", (e) => {
         if (e.key === "Delete" || e.key === "Backspace") {
           e.preventDefault();
