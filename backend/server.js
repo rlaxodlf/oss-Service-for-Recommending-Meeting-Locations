@@ -11,10 +11,12 @@ const slotsRouter = require("./routes/slots");
 const constraintsRouter = require("./routes/constraints");
 const slotVotesRouter = require("./routes/slotVotes");
 const declinesRouter = require("./routes/declines");
+const placesRouter = require("./routes/places");
 const scheduleImageRouter = require("./routes/scheduleImage");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
 const { seedDemoData } = require("./services/seed");
+const { errorHandler } = require("./middleware/errorHandler");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -37,13 +39,16 @@ app.use("/rooms", constraintsRouter);
 app.use("/rooms", slotVotesRouter);
 app.use("/rooms", declinesRouter);
 
+// 캠퍼스 장소 추천 (학생 모드): /places, /rooms/:id/slots/:slotId/places
+app.use("/", placesRouter);
+
 // 일반 모드(친구 약속) API
 app.use("/meetups", meetupsRouter);
 app.use("/stations", stationsRouter);
 
 app.get("/", (req, res) => {
     res.json({
-        message: "Meeting Recommendation API",
+        message: "언제볼까 API",
         status: "running"
     });
 });
@@ -52,14 +57,8 @@ app.get("/health", (req, res) => {
     res.json({ status: "ok" });
 });
 
-// 서버 오류 처리
-app.use((error, req, res, next) => {
-    console.error(error);
-
-    res.status(500).json({
-        error: "서버 내부 오류가 발생했습니다."
-    });
-});
+// 오류 처리 (깨진 JSON 등 요청 잘못은 4xx, 나머지는 500)
+app.use(errorHandler);
 
 // 데모 데이터(학생 모드 방, 일반 모드 약속) 초기화 후 서버 실행
 async function startServer() {
