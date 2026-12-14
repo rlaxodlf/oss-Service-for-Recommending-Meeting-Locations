@@ -164,6 +164,17 @@ function getAlternatives(roomId) {
   return request(`/rooms/${roomId}/alternatives`);
 }
 
+// ===== 캠퍼스 장소 추천 =====
+// 응답: { slot, groupSize, category, places: [{ placeId, name, category, tags, desc, capacity, totalWalk, avgWalk, maxWalk, score,
+//         people: [{ nickname, from, to, walkTo, walkFrom, total }] }], candidateCount, unknownCount, knownCount }
+function getPlaces(roomId, slotId, { category = "", groupSize = "" } = {}) {
+  const q = new URLSearchParams();
+  if (category) q.set("category", category);
+  if (groupSize) q.set("groupSize", groupSize);
+  const qs = q.toString();
+  return request(`/rooms/${roomId}/slots/${encodeURIComponent(slotId)}/places${qs ? "?" + qs : ""}`);
+}
+
 // ===== 시간 투표·동의 =====
 // 응답: { memberCount, votedCount, staleCount, tally: [{ slotId, count, voters, slot }],
 //         confirmedSlotId, confirmedSlot, votes: { scheduleId: slotId } }
