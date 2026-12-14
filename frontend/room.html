@@ -527,10 +527,13 @@
         head.append(rank, name, cat, score);
         li.appendChild(head);
 
-        const desc = document.createElement("p");
-        desc.className = "place-desc";
-        desc.textContent = p.desc;
-        li.appendChild(desc);
+        // 확인된 설명이 없는 가게는 설명 줄을 만들지 않는다
+        if (p.desc) {
+          const desc = document.createElement("p");
+          desc.className = "place-desc";
+          desc.textContent = p.desc;
+          li.appendChild(desc);
+        }
 
         // 사람마다 어디서 와서 어디로 가는지와 걷는 시간
         const walk = document.createElement("ul");

@@ -122,7 +122,7 @@ npm test         # 계산 규칙 테스트
 - `backend/data/stations.json`(역 이름·노선·좌표)과 `backend/data/edges.json`(역 사이 구간)은 **OpenStreetMap**의 수도권 전철 노선 데이터를 Overpass API로 받아 가공했습니다. 이 데이터는 **© OpenStreetMap contributors**이며 [Open Database License(ODbL)](https://opendatacommons.org/licenses/odbl/)를 따릅니다. 가공한 두 파일도 같은 ODbL로 공개합니다.
 - 역 사이 소요 시간은 공식 시간표가 아니라 두 역 사이 거리로 정한 추정값(1.1분 + 1km당 1.1분)입니다.
 - 핫플 점수·태그·소개 문구는 팀이 정한 값입니다.
-- `backend/data/buildings.json`(광운대 건물 11곳)과 `backend/data/places.json`(주변 카페·식당·도서관 25곳)의 이름과 좌표도 **OpenStreetMap**에서 받았습니다(2026-12-14). 장소의 수용 인원과 소개 문구는 팀이 정한 추정값이고, 건물 좌표는 건물 가운데라 실제 출입구와 몇십 m 차이가 날 수 있습니다. 도보 시간은 직선거리로 어림한 값입니다.
+- `backend/data/buildings.json`(광운대 건물 11곳)과 `backend/data/places.json`(주변 카페·식당·도서관과 건물 휴게실)의 이름과 좌표도 **OpenStreetMap**에서 받았습니다(2026-12-14). 장소의 수용 인원은 팀이 직접 가 보고 정한 값이고, 가게 설명(`desc`)과 태그는 확인된 것(OpenStreetMap 분류, 가게 이름에 드러난 메뉴)만 적고 모르는 가게는 비워 둡니다. 건물 좌표는 건물 가운데라 실제 출입구와 몇십 m 차이가 날 수 있고, 도보 시간은 직선거리로 어림한 값입니다.
 - 장소를 더 넣으려면 `places.json`에 `id, name, category(cafe·meal·study·snack), tags, desc, capacity, lat, lon`을 추가하면 됩니다. 건물은 시간표에 적는 이름이 `aliases`에 들어 있어야 찾습니다.
 - 앱 화면의 추천 결과 아래에도 OpenStreetMap 출처를 표시합니다.
 
