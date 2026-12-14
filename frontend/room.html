@@ -63,6 +63,7 @@
     .vote-status .btn { margin-top: 8px; }
     /* 캠퍼스 장소 추천 */
     .place-note-small { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+    .place-warn { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px; line-height: 1.5; }
     .place-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
     .place-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: white; }
     #place-cats { margin: 10px 0; }
@@ -206,6 +207,7 @@
       <section class="card" id="place-card">
         <h2>어디서 만날까요?</h2>
         <p class="sub" style="margin-top:4px">직전 수업 건물에서 장소까지, 장소에서 다음 수업 건물까지 걷는 시간이 가장 짧은 곳을 추천해요.</p>
+        <p class="place-warn" role="note">⚠️ 장소 추천은 어디까지나 추천일 뿐이에요. 실제와 다르거나 정확하지 않을 수 있으니, 가기 전에 영업 여부와 자리를 꼭 확인해 주세요.</p>
         <div id="place-body" hidden>
           <label class="place-label" for="place-slot">만나는 시간</label>
           <select id="place-slot" class="place-select"></select>
