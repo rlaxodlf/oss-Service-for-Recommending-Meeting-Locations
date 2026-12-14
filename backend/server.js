@@ -15,6 +15,7 @@ const scheduleImageRouter = require("./routes/scheduleImage");
 const meetupsRouter = require("./routes/meetups");
 const stationsRouter = require("./routes/stations");
 const { seedDemoData } = require("./services/seed");
+const { errorHandler } = require("./middleware/errorHandler");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -52,14 +53,8 @@ app.get("/health", (req, res) => {
     res.json({ status: "ok" });
 });
 
-// 서버 오류 처리
-app.use((error, req, res, next) => {
-    console.error(error);
-
-    res.status(500).json({
-        error: "서버 내부 오류가 발생했습니다."
-    });
-});
+// 오류 처리 (깨진 JSON 등 요청 잘못은 4xx, 나머지는 500)
+app.use(errorHandler);
 
 // 데모 데이터(학생 모드 방, 일반 모드 약속) 초기화 후 서버 실행
 async function startServer() {
