@@ -158,8 +158,10 @@
       "id": "yoonscoo",
       "name": "윤스쿡",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "돈카츠"
+      ],
+      "desc": "돈카츠 가게예요.",
       "capacity": 4,
       "lat": 37.62032,
       "lon": 127.05843
@@ -168,8 +170,10 @@
       "id": "hanggi",
       "name": "한끼",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "철판요리"
+      ],
+      "desc": "철판 불고기 같은 철판 요리 가게예요.",
       "capacity": 6,
       "lat": 37.62022,
       "lon": 127.05832
@@ -190,8 +194,10 @@
       "id": "humun",
       "name": "후문식당",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "한식"
+      ],
+      "desc": "여러 가지 한식 메뉴를 파는 식당이에요.",
       "capacity": 4,
       "lat": 37.62018,
       "lon": 127.06128
@@ -200,8 +206,10 @@
       "id": "gosine",
       "name": "고씨네",
       "category": "meal",
-      "tags": [],
-      "desc": "",
+      "tags": [
+        "카레"
+      ],
+      "desc": "카레 가게예요.",
       "capacity": 8,
       "lat": 37.61937,
       "lon": 127.0575
