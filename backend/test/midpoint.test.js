@@ -30,13 +30,13 @@ test("서쪽과 동쪽에서 오면 한쪽에 치우친 역보다 가운데 역�
     assert.equal(results[0].stationId, "middle");
 });
 
-test("핫플 점수가 0인 역은 추천하지 않는다", () => {
+test("놀 거리 점수가 0인 역은 추천하지 않는다", () => {
     const origins = [{ nickname: "A", station: west }, { nickname: "B", station: east }];
     const ids = rankMeetingStations(origins, stations).results.map(r => r.stationId);
     assert.ok(!ids.includes("west") && !ids.includes("east"));
 });
 
-test("이동 시간이 같으면 핫플 점수가 높은 역이 앞선다", () => {
+test("이동 시간이 같으면 놀 거리 점수가 높은 역이 앞선다", () => {
     const quiet = station("quiet", 126.95, 1);
     const hot = station("hot", 126.95, 5);
     const origins = [{ nickname: "A", station: west }, { nickname: "B", station: east }];
@@ -72,4 +72,24 @@ test("결과에는 사람마다 예상 이동 시간이 들어 있다", () => {
     const first = rankMeetingStations(origins, stations).results[0];
     assert.deepEqual(first.times.map(t => t.nickname), ["A", "B"]);
     assert.equal(first.maxMinutes, Math.max(...first.times.map(t => t.minutes)));
+});
+
+test("놀 거리 점수가 높은 역은 그 뜻대로 '놀 거리'를 추천 이유로 든다", () => {
+    const top = station("top", 126.95, 5);
+    const many = station("many", 126.96, 4);
+    const origins = [{ nickname: "A", station: west }, { nickname: "B", station: east }];
+    const { results } = rankMeetingStations(origins, [west, east, top, many]);
+    const reasonsOf = id => results.find(r => r.stationId === id).reasons;
+    assert.ok(reasonsOf("top").includes("놀 거리가 특히 많은 곳"));
+    assert.ok(reasonsOf("many").includes("놀 거리가 많은 곳"));
+});
+
+test("팀이 정한 고정 점수라 추천 이유에 '요즘'·'핫' 같은 시의성 표현을 쓰지 않는다", () => {
+    const origins = [{ nickname: "A", station: west }, { nickname: "B", station: east }];
+    const all = [west, east, ...[1, 2, 3, 4, 5].map(h => station("h" + h, 126.95, h))];
+    for (const r of rankMeetingStations(origins, all).results) {
+        for (const reason of r.reasons) {
+            assert.ok(!/요즘|핫|인기|트렌드/.test(reason), `시의성 표현: ${reason}`);
+        }
+    }
 });

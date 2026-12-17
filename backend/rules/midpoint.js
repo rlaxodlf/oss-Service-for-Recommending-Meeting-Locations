@@ -1,10 +1,10 @@
-// 일반 모드: 여러 사람의 출발역에서 모두 오기 좋은 핫플 역을 고른다.
+// 일반 모드: 여러 사람의 출발역에서 모두 오기 편하고 놀 거리가 많은 역을 고른다.
 // 이동 시간은 노선을 따라 계산한 최단 시간(rules/route.js)을 쓰고, 없으면 직선거리로 추정한다.
 
 const MIN_PER_KM = 2;      // 지하철 1km당 걸리는 시간(분). 정차 시간을 포함한 대략값
 const BASE_MINUTES = 8;    // 역까지 걷기, 기다리기, 갈아타기에 드는 기본 시간(분)
 const SPREAD_WEIGHT = 0.5; // 사람 사이 이동 시간 차이에 주는 벌점 비율
-const HOT_BONUS = 3;       // 핫플 점수 1점당 줄여 주는 비용(분)
+const HOT_BONUS = 3;       // 놀 거리 점수(hot) 1점당 줄여 주는 비용(분)
 
 // 두 좌표 사이 거리(km). 지구를 구로 보는 하버사인 공식
 function distanceKm(a, b) {
@@ -46,7 +46,7 @@ function nearestStation(point, stations) {
 }
 
 // 후보 역 하나를 평가한다.
-// 가장 먼 사람의 시간이 짧을수록, 사람 사이 차이가 작을수록, 핫플 점수가 높을수록 비용이 낮다
+// 가장 먼 사람의 시간이 짧을수록, 사람 사이 차이가 작을수록, 놀 거리 점수가 높을수록 비용이 낮다
 // travel(i, station): i번째 사람이 그 역까지 가는 { minutes, transfers }
 function evaluateStation(station, origins, travel) {
     const times = origins.map((o, i) => {
@@ -77,7 +77,9 @@ function reasonsFor(result, origins) {
         const most = Math.max(...transfers);
         reasons.push(most === 0 ? "모두 환승 없이 와요" : `환승은 많아야 ${most}번`);
     }
-    if (result.station.hot >= 5) reasons.push("요즘 가장 핫한 곳");
+    // hot은 팀이 정한 고정 점수(stations.json)라 실시간 인기를 뜻하지 않는다.
+    // "요즘", "핫한"처럼 시의성을 암시하는 표현 대신 점수가 실제로 뜻하는 '놀 거리'로 설명한다.
+    if (result.station.hot >= 5) reasons.push("놀 거리가 특히 많은 곳");
     else if (result.station.hot >= 4) reasons.push("놀 거리가 많은 곳");
     return reasons;
 }

@@ -136,7 +136,7 @@
         <a id="join-btn" class="btn btn-primary btn-block" href="#">내 출발역 등록하기</a>
       </section>
 
-      <!-- 어디서: 가운데 핫플 역 -->
+      <!-- 어디서: 모두 오기 편하고 놀 거리 많은 역 -->
       <section class="card" id="place-card">
         <div class="card-head">
           <div>
@@ -152,7 +152,7 @@
         <ol id="place-list" class="rank-list"></ol>
         <button id="place-more" class="btn btn-text btn-block" type="button" hidden></button>
         <div id="place-empty" class="empty" hidden></div>
-        <p class="hint" id="place-hint" hidden>이동 시간은 실제 노선을 따라 역 사이 시간과 환승(4분), 역까지 가는 시간(5분)을 더한 예상값이에요. 역 정보 © OpenStreetMap contributors</p>
+        <p class="hint" id="place-hint" hidden>이동 시간은 실제 노선을 따라 역 사이 시간과 환승(4분), 역까지 가는 시간(5분)을 더한 예상값이에요. 놀 거리 점수·태그·소개는 팀이 정한 기준(2026년 11월)이며, 실시간 인기나 유행을 반영하지 않아요. 역 정보 © OpenStreetMap contributors</p>
       </section>
 
       <!-- 언제: 일정을 넣은 사람들 기준 -->
@@ -290,7 +290,7 @@
       if (data.center) note.textContent = `📍 지도상 가운데는 ${data.center.name} 근처예요`;
 
       if (data.memberCount === 0) {
-        empty.innerHTML = '<span class="emoji">🚇</span>출발역이 모이면 가운데 핫플 역을 추천해 드려요.';
+        empty.innerHTML = '<span class="emoji">🚇</span>출발역이 모이면 모두 오기 편한 역을 추천해 드려요.';
       } else if (places.length === 0) {
         empty.innerHTML = '<span class="emoji">🔍</span>이 분위기에 맞는 역이 없어요. 다른 분위기를 골라 보세요.';
       } else if (data.memberCount === 1) {
