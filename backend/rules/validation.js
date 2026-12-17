@@ -54,8 +54,10 @@ function normalizeSchedule(data) {
                 };
             })
             : data.classes,
-        preferred: (data.preferred || data.preferredTimes || [])
-            .map(p => PREFERENCE_MAP[p] || p)
+        // 배열이 아니면 그대로 넘겨 validateSchedule이 400으로 알려 주게 한다 (.map 하면 500).
+        preferred: Array.isArray(data.preferred ?? data.preferredTimes)
+            ? (data.preferred ?? data.preferredTimes).map(p => PREFERENCE_MAP[p] || p)
+            : (data.preferred ?? data.preferredTimes)
     };
 }
 

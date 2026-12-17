@@ -52,3 +52,11 @@ test("점수가 같으면 요일 순서(월→일)로 정렬한다", () => {
     const ranked = rankSlots([slot("sun"), slot("fri"), slot("mon")], []);
     assert.deepEqual(ranked.map(s => s.day), ["mon", "fri", "sun"]);
 });
+
+test("선호 시간대가 배열이 아니면 오류 메시지를 돌려준다", () => {
+    const msg = "선호 시간대는 morning, afternoon, evening만 가능합니다.";
+    assert.deepEqual(validateSchedule({ nickname: "민수", classes: [], preferred: "morning" }), [msg]);
+    assert.deepEqual(validateSchedule({ nickname: "민수", classes: [], preferred: 5 }), [msg]);
+    assert.deepEqual(validateSchedule({ nickname: "민수", classes: [], preferred: ["오전", "저녁"] }), []);
+    assert.deepEqual(validateSchedule({ nickname: "민수", classes: [] }), []);
+});
