@@ -1,5 +1,5 @@
 // 일반 모드(친구 약속) API
-// 참여자가 출발역을 넣으면 모두 오기 좋은 핫플 역을, 일정을 넣으면 함께 비는 시간을 추천한다.
+// 참여자가 출발역을 넣으면 모두 오기 좋은 역을, 일정을 넣으면 함께 비는 시간을 추천한다.
 
 const express = require("express");
 const { randomBytes, randomUUID } = require("node:crypto");
@@ -207,7 +207,7 @@ router.delete("/:id/members/:memberId", async (req, res, next) => {
     }
 });
 
-// GET /meetups/:id/places?tag=카페 : 모두 오기 좋은 핫플 역 순위
+// GET /meetups/:id/places?tag=카페 : 모두 오기 좋은 역 순위 (이동 시간 + 놀 거리 점수)
 router.get("/:id/places", async (req, res, next) => {
     try {
         const { meetup } = await findMeetup(req.params.id, res);

@@ -1,5 +1,5 @@
 {
-  "_note": "일반 모드 출발역·추천역 데이터. 역 이름·노선·좌표는 OpenStreetMap(© OpenStreetMap contributors, ODbL)의 수도권 전철 노선 데이터에서 2026-11-17에 가져왔다. hot(0~5)·tags·desc는 팀이 정한 핫플 정보이며, hot이 0인 역은 출발역으로만 쓰고 추천에서는 뺀다.",
+  "_note": "일반 모드 출발역·추천역 데이터. 역 이름·노선·좌표는 OpenStreetMap(© OpenStreetMap contributors, ODbL)의 수도권 전철 노선 데이터에서 2026-11-17에 가져왔다. hot(0~5, 놀 거리 점수)·tags·desc는 팀이 정한 값(실시간 인기 아님)이며, hot이 0인 역은 출발역으로만 쓰고 추천에서는 뺀다.",
   "stations": [
     {"id":"gangnam","name":"강남","lines":["2","신분당"],"lat":37.49752,"lng":127.02778,"hot":5,"tags":["맛집","술집","쇼핑"],"desc":"강남대로 번화가"},
     {"id":"konkuk","name":"건대입구","lines":["2","7"],"lat":37.54088,"lng":127.07074,"hot":5,"tags":["술집","맛집"],"desc":"건대 맛의거리와 커먼그라운드"},
