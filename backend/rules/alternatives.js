@@ -14,7 +14,7 @@ function findAlternatives(room, limit = SLOTS_PER_MEMBER) {
 
     const result = members.map((absent, index) => {
         const others = members.filter(m => m !== absent);
-        const slots = rankSlots(calculateSlots({ ...room, members: others }), others);
+        const slots = rankSlots(calculateSlots({ ...room, members: others }), others, room.minMinutes);
         return { index, scheduleId: absent.scheduleId, nickname: absent.nickname, slots };
     });
 

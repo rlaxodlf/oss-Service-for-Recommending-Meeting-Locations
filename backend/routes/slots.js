@@ -49,7 +49,7 @@ router.get("/:id/recommendations", async (req, res, next) => {
         }
 
         const slots = calculateSlots(room);
-        const recommendations = rankSlots(slots, room.members);
+        const recommendations = rankSlots(slots, room.members, room.minMinutes);
 
         res.json({
             roomId: room.roomId,

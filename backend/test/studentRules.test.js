@@ -52,3 +52,22 @@ test("점수가 같으면 요일 순서(월→일)로 정렬한다", () => {
     const ranked = rankSlots([slot("sun"), slot("fri"), slot("mon")], []);
     assert.deepEqual(ranked.map(s => s.day), ["mon", "fri", "sun"]);
 });
+
+
+test("오전에 시작해도 오후가 포함된 공강은 오후 선호로 계산한다", () => {
+    const members = [{ preferred: ["afternoon"] }, { preferred: ["afternoon"] }];
+    const slots = [
+        { slotId: "wed", day: "wed", start: "15:00", end: "18:00", duration: 180 },
+        { slotId: "tue", day: "tue", start: "09:00", end: "18:00", duration: 540 }
+    ];
+    const ranked = rankSlots(slots, members, 60);
+    assert.equal(ranked[0].day, "tue");
+    assert.ok(ranked[0].reasons.includes("2명 중 2명이 선호하는 시간대입니다."));
+});
+
+test("오후와 겹치는 시간이 모임 시간보다 짧으면 오후 선호로 보지 않는다", () => {
+    const members = [{ preferred: ["afternoon"] }];
+    const slots = [{ slotId: "mon", day: "mon", start: "11:00", end: "12:30", duration: 90 }];
+    const [ranked] = rankSlots(slots, members, 60);
+    assert.ok(!ranked.reasons.some(r => r.includes("선호하는 시간대")));
+});
